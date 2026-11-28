@@ -1,3 +1,5 @@
+<p align="center"><img src="hb-classic-banner.svg" alt="Mellivora PicoCalc — Handheld firmware and computing tools; Honey Badger Universe" width="960"></p>
+
 # Mellivora PicoCalc
 
 Mellivora PicoCalc is a compact, keyboard-driven firmware environment for the
