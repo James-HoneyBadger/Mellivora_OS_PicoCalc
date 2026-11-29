@@ -22,3 +22,6 @@ size_t text_unescape(const char *in, char *out, size_t cap);
    result does not fit in `cap`. */
 size_t text_replace(const char *in, size_t in_len, const char *old, const char *new_text,
                     bool global, char *out, size_t cap);
+
+/* Format one directory row, never exceeding width characters. */
+void text_dir_row(char *out, size_t width, const char *name, const char *size);

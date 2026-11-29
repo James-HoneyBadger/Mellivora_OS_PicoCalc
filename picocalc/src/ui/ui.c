@@ -141,6 +141,8 @@ _Static_assert(THEME_FILE_ROLE_COUNT == UI_ROLE_COUNT,
                "theme_file roles must match ui_role_t order");
 
 static int _current = 0;
+static bool _defer_theme_paint = false;
+void ui_theme_defer_paint(bool defer) { _defer_theme_paint = defer; }
 static char _notice[48];
 static uint32_t _notice_until = 0;
 static bool _fullscreen = false;
@@ -212,9 +214,11 @@ int ui_theme_register(const char *name, const uint32_t color[UI_ROLE_COUNT]) {
 bool ui_theme_set_index(int index) {
     if (index < 0 || index >= ui_theme_count()) return false;
     _current = index;
-    lcd_set_fg(ui_color(UI_TEXT));
-    lcd_set_bg(ui_color(UI_BG));
-    lcd_cls(ui_color(UI_BG));
+    if (!_defer_theme_paint) {
+        lcd_set_fg(ui_color(UI_TEXT));
+        lcd_set_bg(ui_color(UI_BG));
+        lcd_cls(ui_color(UI_BG));
+    }
     return true;
 }
 

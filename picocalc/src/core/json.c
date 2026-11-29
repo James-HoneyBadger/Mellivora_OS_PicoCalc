@@ -8,6 +8,7 @@
 
 #include "core/json.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -454,5 +455,8 @@ const json_value_t *json_get(const json_value_t *value, const char *key) {
 
 long long json_int_or(const json_value_t *value, long long fallback) {
     if (!value || value->type != JSON_NUMBER) return fallback;
+    /* Reject NaN/infinity (e.g. "1e999") instead of converting them, which
+       is undefined behaviour for a floating-to-integer cast. */
+    if (!isfinite(value->u.number)) return fallback;
     return (long long)value->u.number;
 }

@@ -149,3 +149,22 @@ size_t text_replace(const char *in, size_t in_len, const char *old, const char *
     out[o] = '\0';
     return o;
 }
+
+void text_dir_row(char *out, size_t width, const char *name, const char *size) {
+    size_t sn = strlen(size), nn = strlen(name);
+    if (width < sn + 5) { out[0] = 0; return; }
+    size_t maxname = width - sn - 2;
+    memset(out, ' ', width);
+    if (nn <= maxname) memcpy(out, name, nn);
+    else {
+        size_t tail = maxname / 3;
+        size_t head = maxname - tail - 3;
+        memcpy(out, name, head);
+        memcpy(out + head, "...", 3);
+        memcpy(out + head + 3, name + nn - tail, tail);
+    }
+    for (size_t i = 0; i < width - sn; i++)
+        if ((unsigned char)out[i] < 32 || (unsigned char)out[i] > 126) out[i] = '?';
+    memcpy(out + width - sn, size, sn);
+    out[width] = 0;
+}

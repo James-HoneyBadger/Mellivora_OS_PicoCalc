@@ -16,6 +16,7 @@
 #include "hardware/spi.h"
 #include "hardware/gpio.h"
 #include "hardware/dma.h"
+#include "hardware/watchdog.h"
 
 #include <string.h>
 #include <stdio.h>
@@ -402,12 +403,12 @@ void lcd_init(void) {
 
     _spi_write_command(0x11);
     sleep_ms(120);
-    _spi_write_command(0x29);
-    sleep_ms(120);
+    /* Keep the panel off until the initial splash is fully painted. */
     _spi_write_cd(0x36, 1, 0x48);
 
     /* Initialize DMA channel for accelerated SPI writes */
-    _dma_chan = (int)dma_claim_unused_channel(false);
+    /* Diagnostic baseline: use blocking SPI until real-panel validation. */
+    _dma_chan = -1;
     if (_dma_chan >= 0) {
         _dma_cfg = dma_channel_get_default_config((uint)_dma_chan);
         channel_config_set_transfer_data_size(&_dma_cfg, DMA_SIZE_8);
@@ -570,7 +571,7 @@ void lcd_draw_char(uint16_t x, uint16_t y, char c, uint32_t fg, uint32_t bg) {
     uint8_t bgc = (uint8_t)((bg >> 8) & 0xFC);
     uint8_t bb = (uint8_t)(bg & 0xFC);
 
-    uint8_t cell[LCD_CHAR_W * LCD_CHAR_H * 3];
+    static uint8_t cell[LCD_CHAR_W * LCD_CHAR_H * 3];
     size_t idx = 0;
     for (int row = 0; row < LCD_CHAR_H; row++) {
         uint8_t bits = glyph[row];
@@ -671,6 +672,7 @@ static void _scroll_up(void) {
             }
         }
         _spi_write_fast(rowbuf, idx);
+        watchdog_update();
     }
     _end_window_write();
 }
@@ -821,59 +823,66 @@ void lcd_splash_show(const char *version, const char *target, int progress_pct) 
     uint32_t bg = LCD_BLACK;
     _fg = fg;
     _bg = bg;
-    _clear_text_buf();
-    lcd_fill(bg);
-    _cur_col = 0;
-    _cur_row = 0;
+    /* First boot milestone draws the static artwork only once. */
+    if (progress_pct == 10) {
+        _clear_text_buf();
+        lcd_fill(bg);
+        _cur_col = 0;
+        _cur_row = 0;
 
-    /* Decorative top rule */
-    lcd_set_cursor(0, 1);
-    for (int i = 0; i < LCD_COLS; i++) lcd_putc('=');
+        /* Decorative top rule */
+        lcd_set_cursor(0, 1);
+        for (int i = 0; i < LCD_COLS; i++) lcd_putc('=');
 
-    /* Title */
-    const char *title = "Mellivora OS";
-    int tlen = (int)strlen(title);
-    lcd_set_cursor((LCD_COLS - tlen) / 2, 3);
-    lcd_puts(title);
+        /* Title */
+        const char *title = "Mellivora OS";
+        int tlen = (int)strlen(title);
+        lcd_set_cursor((LCD_COLS - tlen) / 2, 3);
+        lcd_puts(title);
 
-    /* Version / target */
-    char line[LCD_COLS + 1];
-    snprintf(line, sizeof line, "v%s  [%s]", version ? version : "", target ? target : "Pico");
-    int llen = (int)strlen(line);
-    lcd_set_cursor((LCD_COLS - llen) / 2, 5);
-    lcd_puts(line);
+        /* Version / target */
+        char line[LCD_COLS + 1];
+        snprintf(line, sizeof line, "v%s  [%s]", version ? version : "", target ? target : "Pico");
+        int llen = (int)strlen(line);
+        lcd_set_cursor((LCD_COLS - llen) / 2, 5);
+        lcd_puts(line);
 
-    /* Simple honeycomb-ish motif */
-    const char *motif[] = {
-        "  ##  ##  ",
-        " #  ##  # ",
-        "#        #",
-        " #  ##  # ",
-        "  ##  ##  ",
-    };
-    int motif_rows = sizeof motif / sizeof motif[0];
-    int motif_start = (LCD_ROWS - motif_rows) / 2 - 1;
-    for (int r = 0; r < motif_rows; r++) {
-        int mlen = (int)strlen(motif[r]);
-        lcd_set_cursor((LCD_COLS - mlen) / 2, motif_start + r);
-        lcd_puts(motif[r]);
+        /* Simple honeycomb-ish motif */
+        const char *motif[] = {
+            "  ##  ##  ",
+            " #  ##  # ",
+            "#        #",
+            " #  ##  # ",
+            "  ##  ##  ",
+        };
+        int motif_rows = sizeof motif / sizeof motif[0];
+        int motif_start = (LCD_ROWS - motif_rows) / 2 - 1;
+        for (int r = 0; r < motif_rows; r++) {
+            int mlen = (int)strlen(motif[r]);
+            lcd_set_cursor((LCD_COLS - mlen) / 2, motif_start + r);
+            lcd_puts(motif[r]);
+        }
+
+        /* Status line */
+        lcd_set_cursor(0, LCD_ROWS - 3);
+        for (int i = 0; i < LCD_COLS; i++) lcd_putc('-');
+
+        lcd_set_cursor(2, LCD_ROWS - 2);
+        lcd_puts("Booting...");
+
     }
 
-    /* Status line */
-    lcd_set_cursor(0, LCD_ROWS - 3);
-    for (int i = 0; i < LCD_COLS; i++) lcd_putc('-');
-
-    lcd_set_cursor(2, LCD_ROWS - 2);
-    lcd_puts("Booting...");
-
-    /* Progress bar: 36 chars wide, centered-ish */
-    int bar_w = 36;
+    /* Update only changed progress cells; direct cell drawing avoids
+       automatic scrolling when the final screen column is written. */
+    int bar_w = LCD_COLS - 4;
     int filled = progress_pct < 0 ? 0 : progress_pct > 100 ? bar_w : (progress_pct * bar_w) / 100;
-    lcd_set_cursor(2, LCD_ROWS - 1);
-    lcd_putc('[');
-    for (int i = 0; i < bar_w; i++) lcd_putc(i < filled ? '#' : ' ');
-    lcd_putc(']');
-
+    int row = LCD_ROWS - 1;
+    for (int i = 0; i < bar_w + 2; i++) {
+        char ch = i == 0 ? '[' : i == bar_w + 1 ? ']' : i <= filled ? '#' : ' ';
+        if (progress_pct == 10 || lcd_get_cell(i + 1, row) != ch)
+            lcd_draw_cell(i + 1, row, ch, fg, bg);
+    }
+    if (progress_pct == 10) _spi_write_command(0x29);
     _lcd_unlock();
 }
 
