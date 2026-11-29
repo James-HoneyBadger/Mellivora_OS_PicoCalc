@@ -219,12 +219,11 @@ the Pico SDK 2.3.1 commit required by the Makefile.
 | `make flasher-check` | **PASS** (23.1 KiB, self-contained) |
 | `make sim-check` | **PASS** (plasma 160×160 PNG verified) |
 | `make format-check` | **PASS** (clang-format 23.1.6; two changed core files formatted) |
-| `make lint` | **SKIPPED locally** — `clang-tidy` not installed; CI runs it |
+| `make lint` | **PASS** (clang-tidy 23.1.6: 26 portable + 21 firmware files, `-Werror`-style `WarningsAsErrors`) |
 | `make starter-pack` | **PASS** (SD starter pack built) |
 
-Note: `make lint` and `make format-check` skip (exit 0) outside CI when the
-tool is missing; both are executed in CI workflows
-([`.github/workflows/quality.yml`](../.github/workflows/quality.yml)).
+CI on PR #3 re-ran the full matrix after the fixes and all five jobs pass:
+`analysis`, `build (picocalc)`, `build (pico2)`, `build (pico2w)`, `quality`.
 
 ---
 
@@ -270,8 +269,9 @@ the per-command `malloc`/`free` pattern observed in `app_mpkg.c`.
 1. **No physical hardware validation.** All firmware-level claims (display,
    keyboard, SD, Wi-Fi, battery, audio, PWM) remain unverified in this
    environment. See §12.
-2. **`clang-tidy` lint not run locally.** It is enforced in CI; this audit
-   relied on `-Werror` builds and the host sanitizer suite for static coverage.
+2. **Static analysis was run locally** with clang-tidy 23.1.6 (`make lint`,
+   `WarningsAsErrors`), and the same job passes in CI; the portable module
+   pass and the firmware pass both complete clean.
 3. **Native `.mapp` modules are not sandboxed.** A `.mapp` file is relocatable
    Thumb code executed in supervisor context; header/relocation validation
    prevents *accidental* corruption but not a deliberately hostile module. The
