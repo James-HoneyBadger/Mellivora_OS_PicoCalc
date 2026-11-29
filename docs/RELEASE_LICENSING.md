@@ -34,8 +34,12 @@ review, not a legal opinion or a blanket assertion of copyright ownership.
   its alternative [LICENSE.RP](https://github.com/georgerobotics/cyw43-driver/blob/055d64274b014dd7b1c2fc94d26e8a18face7124/LICENSE.RP)
   restricts use and redistribution to Raspberry Pi semiconductor devices.
   Neither is an unrestricted GPLv3-compatible grant for a linked combined
-  work. A documented applicable exception, alternative compatible grant,
-  or architectural/dependency change is needed before publishing that image.
+  work. A narrowly scoped GPLv3 section 7 additional permission is now recorded in
+  `licenses/CYW43-EXCEPTION.txt`, pursuant to the maintainer's direction to
+  resolve the CYW43 issue. It applies only where the granting holders have
+  authority. The exact upstream LICENSE.RP is preserved beside it. Verify
+  that all linked GPL-covered contributions permit this combination before
+  treating the driver compatibility gate as cleared.
   The radio firmware blobs also require separate provenance review. Do not
   assume the SDK's top-level BSD terms cover these components.
 - Contributor Covenant attribution is present in CODE_OF_CONDUCT.md; verify

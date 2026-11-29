@@ -57,7 +57,10 @@ jobs:
           cp picocalc/build-pico2/mellivora_picocalc_pico2.uf2  release/mellivora_${VER}_pico2.uf2
           cp picocalc/build-pico2w/mellivora_picocalc_pico2w.uf2 release/mellivora_${VER}_pico2w.uf2
           cp build/sd_starter_pack.zip                       release/sd_starter_pack.zip
-          (cd release && sha256sum *.uf2 *.zip > SHA256SUMS)
+          cp LICENSE release/LICENSE.txt
+          cp LICENSE-MIT-LEGACY release/LICENSE-MIT-LEGACY.txt
+          cp licenses/CYW43-*.txt release/
+          (cd release && sha256sum *.uf2 *.zip *.txt > SHA256SUMS)
           ls -la release
 
       - name: Create GitHub Release
@@ -70,4 +73,5 @@ jobs:
           files: |
             release/*.uf2
             release/sd_starter_pack.zip
+            release/*.txt
             release/SHA256SUMS
