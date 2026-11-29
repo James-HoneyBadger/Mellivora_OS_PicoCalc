@@ -378,7 +378,10 @@ static int mpkg_install_one(mpkg_ctx_t *ctx, const mpkg_package_t *pkg, bool for
         ui_error("mpkg", "install state is full");
         return -1;
     }
-    mpkg_save_state(ctx);
+    if (!mpkg_save_state(ctx)) {
+        ui_error("mpkg", "installed, but the install state could not be saved");
+        return -1;
+    }
 
     snprintf(line, sizeof line, "Installed %.16s %.12s -> %.40s (%d bytes)",
              pkg->name, pkg->version, path, len);
@@ -399,7 +402,10 @@ static int mpkg_remove_one(mpkg_ctx_t *ctx, const char *name) {
         return -1;
     }
     mpkg_state_remove(&ctx->state, name);
-    mpkg_save_state(ctx);
+    if (!mpkg_save_state(ctx)) {
+        ui_error("mpkg", "removed, but the install state could not be saved");
+        return -1;
+    }
     char line[96];
     snprintf(line, sizeof line, "Removed %s", name);
     ui_ok(line);
