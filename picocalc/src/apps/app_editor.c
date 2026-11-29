@@ -144,7 +144,7 @@ static bool editor_save(editor_state_t *ed) {
         if (i + 1 < ed->line_count) total += 1; /* newline separator */
     }
 
-    uint8_t *buf = (uint8_t *)malloc(total ? total : 1);
+    uint8_t *buf = (uint8_t *)malloc(total + 1);
     if (!buf) {
         ui_error("edit", "out of memory while saving");
         return false;
@@ -153,11 +153,24 @@ static bool editor_save(editor_state_t *ed) {
     size_t off = 0;
     for (int i = 0; i < ed->line_count; i++) {
         size_t len = strlen(ed->lines[i]);
+        /* Defensive: the write loop must mirror the size pass exactly. */
+        if (off + len > total) {
+            free(buf);
+            ui_error("edit", "save failed");
+            return false;
+        }
         if (len > 0) {
             memcpy(buf + off, ed->lines[i], len);
             off += len;
         }
-        if (i + 1 < ed->line_count) buf[off++] = '\n';
+        if (i + 1 < ed->line_count) {
+            if (off >= total) {
+                free(buf);
+                ui_error("edit", "save failed");
+                return false;
+            }
+            buf[off++] = '\n';
+        }
     }
 
     int rc = sys_fwrite(ed->path, buf, (uint32_t)total);
