@@ -9,14 +9,13 @@ This page gets a Clockwork PicoCalc running Mellivora PicoCalc. Use
 Use the image that matches the Raspberry Pi board installed in the
 PicoCalc:
 
-| Board | Firmware target | Checked-in image |
+| Board | Firmware target | Stable release image |
 | --- | --- | --- |
-| Raspberry Pi Pico (RP2040) | `picocalc` | `firmware/mellivora_v2.5.0_pico.uf2` |
-| Raspberry Pi Pico 2 (RP2350) | `pico2` | `firmware/mellivora_v2.5.0_pico2.uf2` |
-| Raspberry Pi Pico 2 W (RP2350, Wi-Fi) | `pico2w` | `firmware/mellivora_v2.5.0_pico2w.uf2` |
+| Raspberry Pi Pico (RP2040) | `picocalc` | [v2.6.0 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.6.0/mellivora_v2.6.0_pico.uf2) |
+| Raspberry Pi Pico 2 (RP2350) | `pico2` | [v2.6.0 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.6.0/mellivora_v2.6.0_pico2.uf2) |
+| Raspberry Pi Pico 2 W (RP2350, Wi-Fi) | `pico2w` | [v2.6.0 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.6.0/mellivora_v2.6.0_pico2w.uf2) |
 
-The checked-in images are the v2.5.0 release. Newer releases may be
-available from the repository's GitHub Releases page.
+The checked-in images are older v2.5.0 copies. Prefer the linked v2.6.0 release and verify its SHA256SUMS before flashing.
 
 ## 2. Flash the firmware
 

@@ -18,7 +18,12 @@ test_hub.py  indexer + gallery tests, including the C cross-check
    `NAME.mapp`, writes `NAME.mapp.sha256`, renders a screenshot with the
    simulator, and attaches all three to a GitHub release.
 3. Our scheduled workflow discovers the topic, indexes every release asset,
-   and publishes `index.json` plus a gallery to Pages.
+   and builds `index.json` plus a gallery. Deployment to Pages is optional.
+
+To publish, enable GitHub Pages with GitHub Actions as its source, then set
+the repository Actions variable `ENABLE_PAGES` to `true`. The hub workflow
+publishes the catalogue and documentation together; the installer is at
+`/flasher/` relative to the site root.
 
 Nothing is uploaded to us and no account is needed beyond GitHub.
 

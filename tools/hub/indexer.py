@@ -277,7 +277,7 @@ def main(argv=None):
 
     token = os.environ.get("GITHUB_TOKEN")
     repos = args.repo or discover_topic_repos(token)
-    if not repos:
+    if not repos and not args.allow_empty:
         sys.exit("indexer: no repositories to index")
 
     index = build_index(repos, token, args.prerelease, args.title,

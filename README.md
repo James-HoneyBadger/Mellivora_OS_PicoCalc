@@ -6,7 +6,9 @@ Mellivora PicoCalc is a compact, keyboard-driven firmware environment for the
 Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 (RP2350), and Pico 2 W (RP2350 with CYW43439 Wi-Fi).
 
-![Mellivora PicoCalc preview](picocalc_mock_preview.svg)
+![Illustrative Mellivora PicoCalc mockup](picocalc_mock_preview.svg)
+
+**Stable download:** [v2.6.0](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/tag/v2.6.0). The feature overview below describes current main, including unreleased improvements; see the [changelog](docs/CHANGELOG.md) for the distinction.
 
 A shell, FAT-backed microSD storage, productivity apps, text and file
 utilities, three programming environments, creative tools, games, a hardware
@@ -37,7 +39,7 @@ are readable text on the card; protect it accordingly.
 
 ### 1. Flash
 
-Open the **[browser installer](docs/flasher/index.html)** for a guided flow:
+For the optional browser installer (currently source-only), download [its HTML file](https://raw.githubusercontent.com/James-HoneyBadger/Mellivora_OS_PicoCalc/main/docs/flasher/index.html) and open it locally in Chromium:
 it validates the UF2 family, shows the SHA-256 digest, copies the file to a
 mounted `RPI-RP2` drive in Chromium browsers, and opens a serial console.
 
@@ -45,9 +47,9 @@ Or do it by hand:
 
 | Board | Firmware image |
 | --- | --- |
-| Pico (RP2040) | [`firmware/mellivora_v2.5.0_pico.uf2`](firmware/mellivora_v2.5.0_pico.uf2) |
-| Pico 2 (RP2350) | [`firmware/mellivora_v2.5.0_pico2.uf2`](firmware/mellivora_v2.5.0_pico2.uf2) |
-| Pico 2 W (RP2350 + Wi-Fi) | [`firmware/mellivora_v2.5.0_pico2w.uf2`](firmware/mellivora_v2.5.0_pico2w.uf2) |
+| Pico (RP2040) | [v2.6.0 pico UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.6.0/mellivora_v2.6.0_pico.uf2) |
+| Pico 2 (RP2350) | [v2.6.0 pico2 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.6.0/mellivora_v2.6.0_pico2.uf2) |
+| Pico 2 W (RP2350 + Wi-Fi) | [v2.6.0 pico2w UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.6.0/mellivora_v2.6.0_pico2w.uf2) |
 
 1. Disconnect the PicoCalc from USB.
 2. Hold **BOOTSEL** while reconnecting the USB cable.
@@ -56,11 +58,11 @@ Or do it by hand:
 
 Newer images are attached to
 [GitHub Releases](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases)
-together with `SHA256SUMS` and `sd_starter_pack.zip`.
+together with `SHA256SUMS`. Future releases are configured to include the starter pack.
 
 ### 2. Prepare the SD card
 
-Download `sd_starter_pack.zip` from the latest release and copy its contents to
+The v2.6.0 release does not include a starter pack. It is optional; a blank FAT card works. For current main, run `make starter-pack` in a source checkout, then copy the contents of `build/sd_starter_pack.zip` to
 the root of a FAT16- or FAT32-formatted card. It provides:
 
 ```text
@@ -214,7 +216,7 @@ tests, and troubleshooting are covered in [docs/INSTALL.md](docs/INSTALL.md).
 - `picocalc/src/` — firmware, apps, hardware drivers, and portable core logic
 - `picocalc/tests/` — host-side tests, including FAT tests with a simulated SD card
 - `docs/` — user, developer, hardware, and architecture documentation
-- `docs/flasher/` — self-contained browser installer (published with GitHub Pages)
+- `docs/flasher/` — self-contained browser installer (source; Pages deployment not configured)
 - `tools/sdk/` — host SDK and sample for relocatable `.mapp` modules
 - `tools/sdcard/` — SD card starter pack builder and sample content
 - `tools/` — command-documentation and quality-check scripts

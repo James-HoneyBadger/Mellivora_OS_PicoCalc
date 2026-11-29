@@ -18,6 +18,7 @@ on:
   push:
     branches: [main, master]
     paths:
+      - 'docs/**'
       - 'tools/hub/**'
       - '.github/workflows/hub.yml'
 
@@ -51,14 +52,23 @@ jobs:
       - name: Render the gallery
         run: python3 tools/hub/gallery.py --index build/hub/index.json --out build/hub
 
+      - name: Stage documentation and package catalogue
+        run: |
+          mkdir -p build/site
+          cp -R docs/. build/site/
+          cp -R build/hub/. build/site/
+
       - name: Configure Pages
+        if: vars.ENABLE_PAGES == 'true'
         uses: actions/configure-pages@v5
 
-      - name: Upload index and gallery
+      - name: Upload site
+        if: vars.ENABLE_PAGES == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
-          path: build/hub
+          path: build/site
 
       - name: Deploy to GitHub Pages
+        if: vars.ENABLE_PAGES == 'true'
         id: deployment
         uses: actions/deploy-pages@v4

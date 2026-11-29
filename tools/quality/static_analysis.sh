@@ -52,7 +52,9 @@ if [[ -f "$DB" ]]; then
             ARM_SYSTEM_INCLUDES+=(--extra-arg=-isystem --extra-arg="$include_dir")
         done
     fi
-    clang-tidy -p "$ROOT_DIR/picocalc/build" --quiet \
+    # Pico SDK uses intentional fixed-address MMIO. Keep this analyzer
+    # enabled for portable code; exclude it only for the firmware pass.
+    clang-tidy --checks=-clang-analyzer-core.FixedAddressDereference -p "$ROOT_DIR/picocalc/build" --quiet \
         --config-file="$ROOT_DIR/.clang-tidy" "${ARM_SYSTEM_INCLUDES[@]}" \
         "${FIRMWARE_FILES[@]}"
 else

@@ -243,6 +243,21 @@ def checks():
         except SystemExit as exit_error:
             assert exit_error.code not in (0, None)
 
+        # Topic discovery can also return zero repositories.
+        discover = indexer.discover_topic_repos
+        try:
+            indexer.discover_topic_repos = lambda token: []
+            assert indexer.main(["--out", empty, "--allow-empty"]) == 0
+            with open(empty, encoding="utf-8") as handle:
+                assert json.load(handle)["packages"] == []
+            try:
+                indexer.main(["--out", empty])
+                raise AssertionError("empty discovery accepted without --allow-empty")
+            except SystemExit as exit_error:
+                assert exit_error.code not in (0, None)
+        finally:
+            indexer.discover_topic_repos = discover
+
     # 13. The gallery renders from the same index, escapes user text, and
     #     distinguishes verified from unverified entries.
     index = indexer.build_index(["alice/shmup", "bob/themes"])
@@ -264,7 +279,7 @@ def checks():
     empty_page = gallery.render({"schema": 1, "packages": []})
     assert "No packages yet" in empty_page
 
-    print("hub tests: 13 scenarios passed")
+    print("hub tests: 14 scenarios passed")
 
 
 if __name__ == "__main__":
