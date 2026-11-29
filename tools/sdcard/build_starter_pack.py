@@ -27,8 +27,8 @@ STARTER = pathlib.Path(__file__).resolve().parent / "starter"
 # Documentation copied verbatim into docs/ on the card: (source, arcname).
 DOC_FILES = [
     ("LICENSE", "LICENSE.TXT"),
-    ("licenses/CYW43-EXCEPTION.txt", "licenses/CYW43-EXCEPTION.txt"),
-    ("licenses/CYW43-LICENSE.RP.txt", "licenses/CYW43-LICENSE.RP.txt"),
+    *((str(path.relative_to(ROOT)), str(path.relative_to(ROOT)))
+      for path in sorted((ROOT / "licenses").glob("*.txt"))),
     ("LICENSE-MIT-LEGACY", "LICENSE-MIT-LEGACY.TXT"),
     ("docs/RELEASE_LICENSING.md", "docs/RELEASE_LICENSING.md"),
     ("README.md", "docs/README.md"),

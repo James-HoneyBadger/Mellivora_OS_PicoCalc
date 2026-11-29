@@ -16,14 +16,20 @@ review, not a legal opinion or a blanket assertion of copyright ownership.
   contained no visible license grant. This does not establish that no grant
   exists elsewhere. Determine exact source revisions and applicable permission,
   or replace any copied expressive implementation with independently authored code.
-- The embedded 8x16 font is described as public-domain VGA data in `lcd.c`,
-  but exact source and public-domain evidence remain unidentified.
+- Replaced the untraceable 8x16 table with a deterministic adaptation of
+  Daniel Hepper font8x8_basic, pinned at
+  `8e279d2d864e79128e96188a6b9526cfa3fbfef9` with explicit public-domain
+  declaration and attribution in `licenses/FONT8X8.txt`. Visual glyph shapes
+  change; physical display validation remains outstanding.
 - Makefile pins Pico SDK 2.3.1 at `079c6f39023649b154152db30f1d781e884879bc`.
   The build links SDK libraries and, for Pico 2 W, CYW43, lwIP and mbed TLS.
   Inventory actual linked dependencies, including radio firmware, applicable
   redistribution terms, notices and corresponding source obligations before
   distributing binaries. A pinned commit is not itself a license audit.
 - Pinned SDK `LICENSE.TXT` is BSD-3-Clause-style and requires binary notices.
+  Preserved exact top-level license texts for SDK, TinyUSB, lwIP and mbed TLS
+  in `licenses/`; mbed TLS offers Apache-2.0 or GPL-2.0-or-later. Individual
+  linked-file notices and radio firmware provenance remain to be verified.
   The SDK pins TinyUSB `86ad6e56c1700e85f1c5678607a762cfe3aa2f47`,
   lwIP `77dcd25a72509eb83f72b033d219b1d40cd8eb95`, mbed TLS
   `0bebf8b8c7f07abe3571ded48a11aa907a1ffb20`, and CYW43 driver

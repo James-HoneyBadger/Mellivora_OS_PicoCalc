@@ -59,7 +59,7 @@ jobs:
           cp build/sd_starter_pack.zip                       release/sd_starter_pack.zip
           cp LICENSE release/LICENSE.txt
           cp LICENSE-MIT-LEGACY release/LICENSE-MIT-LEGACY.txt
-          cp licenses/CYW43-*.txt release/
+          cp licenses/*.txt release/
           (cd release && sha256sum *.uf2 *.zip *.txt > SHA256SUMS)
           ls -la release
 
