@@ -1,0 +1,21 @@
+Mellivora CYW43 additional permission (GPLv3 section 7)
+
+For portions of Mellivora for which the project copyright holders granting
+this permission have authority, those holders grant the following additional
+permission under section 7 of the GNU General Public License, version 3:
+
+You may combine or link those portions with the CYW43 driver from George
+Robotics distributed under the Raspberry Pi alternative license (LICENSE.RP),
+and convey the resulting firmware for Raspberry Pi semiconductor devices,
+provided you comply with the GPLv3 for the covered Mellivora portions and
+with the applicable CYW43 license for the driver. This permission also
+permits combination with separately licensed radio firmware only where its
+own terms independently permit that use and redistribution.
+
+This permission does not change the license of any third-party component,
+grant rights in radio firmware, waive corresponding-source obligations for
+GPL-covered code, or impose the CYW43 restrictions on independent use of
+Mellivora source code. You may remove this additional permission from your
+copy as provided by GPLv3 section 7. It does not extend to contributions
+whose copyright holders have not granted it or whose applicable terms do
+not independently permit the combination.

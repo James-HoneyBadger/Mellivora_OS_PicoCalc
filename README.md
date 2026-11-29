@@ -8,7 +8,7 @@ Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 
 ![Illustrative Mellivora PicoCalc mockup](picocalc_mock_preview.svg)
 
-**Stable download:** [v2.6.0](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/tag/v2.6.0). The feature overview below describes current main, including unreleased improvements; see the [changelog](docs/CHANGELOG.md) for the distinction.
+**Stable download:** [v2.7.0](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/tag/v2.7.0). See the [changelog](docs/CHANGELOG.md) for release details.
 
 A shell, FAT-backed microSD storage, productivity apps, text and file
 utilities, three programming environments, creative tools, games, a hardware
@@ -47,9 +47,9 @@ Or do it by hand:
 
 | Board | Firmware image |
 | --- | --- |
-| Pico (RP2040) | [v2.6.0 pico UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.6.0/mellivora_v2.6.0_pico.uf2) |
-| Pico 2 (RP2350) | [v2.6.0 pico2 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.6.0/mellivora_v2.6.0_pico2.uf2) |
-| Pico 2 W (RP2350 + Wi-Fi) | [v2.6.0 pico2w UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.6.0/mellivora_v2.6.0_pico2w.uf2) |
+| Pico (RP2040) | [v2.7.0 pico UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.7.0/mellivora_v2.7.0_pico.uf2) |
+| Pico 2 (RP2350) | [v2.7.0 pico2 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.7.0/mellivora_v2.7.0_pico2.uf2) |
+| Pico 2 W (RP2350 + Wi-Fi) | [v2.7.0 pico2w UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.7.0/mellivora_v2.7.0_pico2w.uf2) |
 
 1. Disconnect the PicoCalc from USB.
 2. Hold **BOOTSEL** while reconnecting the USB cable.
@@ -58,11 +58,11 @@ Or do it by hand:
 
 Newer images are attached to
 [GitHub Releases](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases)
-together with `SHA256SUMS`. Future releases are configured to include the starter pack.
+together with `SHA256SUMS`. The release also includes the optional SD card starter pack.
 
 ### 2. Prepare the SD card
 
-The v2.6.0 release does not include a starter pack. It is optional; a blank FAT card works. For current main, run `make starter-pack` in a source checkout, then copy the contents of `build/sd_starter_pack.zip` to
+Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.7.0/sd_starter_pack.zip) (optional; a blank FAT card works), then copy its contents to
 the root of a FAT16- or FAT32-formatted card. It provides:
 
 ```text
@@ -220,7 +220,7 @@ tests, and troubleshooting are covered in [docs/INSTALL.md](docs/INSTALL.md).
 - `tools/sdk/` — host SDK and sample for relocatable `.mapp` modules
 - `tools/sdcard/` — SD card starter pack builder and sample content
 - `tools/` — command-documentation and quality-check scripts
-- `firmware/` — checked-in v2.5.0 UF2 images
+- GitHub Releases — versioned firmware images, checksums and starter pack
 - `VERSION`, `REPOSITORY` — canonical firmware and repository metadata
 
 Three build targets are maintained from the same source tree: `picocalc`,
@@ -230,8 +230,10 @@ attaches the starter pack.
 
 ## License
 
-See [LICENSE](LICENSE).
-
-## Licensing transition
-
-Future first-party development is licensed under GNU GPL version 3 only (GPL-3.0-only), subject to applicable copyright and third-party rights. See [LICENSE](LICENSE). Previously granted MIT permissions remain valid; see [LICENSE-MIT-LEGACY](LICENSE-MIT-LEGACY). Existing third-party notices and licenses remain in effect. Historical releases retain their original licensing. The dependency and contribution audit for the next GPL release is pending.
+Mellivora's first-party development uses GNU GPL version 3 only
+(GPL-3.0-only); see [LICENSE](LICENSE). Previously granted MIT permissions
+remain valid; see [LICENSE-MIT-LEGACY](LICENSE-MIT-LEGACY). Historical
+releases retain their original licensing. Third-party components retain their
+applicable terms. See the narrowly scoped [CYW43 additional permission](licenses/CYW43-EXCEPTION.txt) and [upstream driver terms](licenses/CYW43-LICENSE.RP.txt). The project license choice is settled; binary distribution
+of v2.7.0 remains gated on the specific outstanding provenance and dependency
+checks in [the release licensing record](docs/RELEASE_LICENSING.md).
