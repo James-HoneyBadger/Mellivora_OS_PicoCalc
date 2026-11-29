@@ -126,6 +126,12 @@ static void test_arith(void) {
     strcpy(line, "$((2+2))$((3+3))");
     shell_expand_vars(line, sizeof line, lookup, NULL, 0);
     CHECK_STR_EQ(line, "46");
+
+    /* Nested arithmetic expansion is not supported and must degrade to a
+       literal instead of recursing until the stack is exhausted. */
+    strcpy(line, "$(( $(( $(( $(( $(( $(( $(( $(( $(( $(( 1 )) )) )) )) )) )) )) )) ))");
+    shell_expand_vars(line, sizeof line, lookup, NULL, 0);
+    CHECK_STR_EQ(line, "$(( $(( $(( $(( $(( $(( $(( $(( $(( $(( 1 )) )) )) )) )) )) )) )) ))");
 }
 
 static void test_glob_arg(void) {
