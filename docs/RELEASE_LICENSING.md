@@ -23,6 +23,21 @@ review, not a legal opinion or a blanket assertion of copyright ownership.
   Inventory actual linked dependencies, including radio firmware, applicable
   redistribution terms, notices and corresponding source obligations before
   distributing binaries. A pinned commit is not itself a license audit.
+- Pinned SDK `LICENSE.TXT` is BSD-3-Clause-style and requires binary notices.
+  The SDK pins TinyUSB `86ad6e56c1700e85f1c5678607a762cfe3aa2f47`,
+  lwIP `77dcd25a72509eb83f72b033d219b1d40cd8eb95`, mbed TLS
+  `0bebf8b8c7f07abe3571ded48a11aa907a1ffb20`, and CYW43 driver
+  `055d64274b014dd7b1c2fc94d26e8a18face7124`.
+- **Concrete Pico 2 W blocker:** the pinned CYW43 driver's
+  [LICENSE](https://github.com/georgerobotics/cyw43-driver/blob/055d64274b014dd7b1c2fc94d26e8a18face7124/LICENSE)
+  restricts use and redistribution to noncommercial personal benefit;
+  its alternative [LICENSE.RP](https://github.com/georgerobotics/cyw43-driver/blob/055d64274b014dd7b1c2fc94d26e8a18face7124/LICENSE.RP)
+  restricts use and redistribution to Raspberry Pi semiconductor devices.
+  Neither is an unrestricted GPLv3-compatible grant for a linked combined
+  work. A documented applicable exception, alternative compatible grant,
+  or architectural/dependency change is needed before publishing that image.
+  The radio firmware blobs also require separate provenance review. Do not
+  assume the SDK's top-level BSD terms cover these components.
 - Contributor Covenant attribution is present in CODE_OF_CONDUCT.md; verify
   its applicable terms and any other borrowed material in distributed docs.
 
