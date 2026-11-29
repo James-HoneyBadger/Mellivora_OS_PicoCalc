@@ -476,7 +476,8 @@ fat_result_t fat_mount(void) {
 
     /* Prefer a directly valid BPB at LBA 0. */
     if (!looks_like_bpb(bpb) && sig == MBR_SIGNATURE) {
-        const mbr_part_t *parts = (const mbr_part_t *)(_sector_buf + 446);
+        mbr_part_t parts[4];
+        memcpy(parts, _sector_buf + 446, sizeof parts);
         bool found = false;
 
         for (int i = 0; i < 4; i++) {

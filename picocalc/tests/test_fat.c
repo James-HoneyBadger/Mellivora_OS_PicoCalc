@@ -85,6 +85,23 @@ void test_fat(void) {
     fake_init_result = SD_NOCARD;
     CHECK_EQ(fat_mount(), FAT_ERR_IO);
     fake_init_result = SD_OK;
+    /* MBR partition table must survive the boot sector read. */
+    format_fake_fat16();
+    memmove(fake_disk[32], fake_disk[0], (FAKE_SECTOR_COUNT - 32) * 512u);
+    memset(fake_disk[0], 0, 512);
+    fake_disk[0][450] = 0x06;
+    fake_disk[0][454] = 32;
+    set_u16(fake_disk[0], 458, FAKE_SECTOR_COUNT - 32);
+    set_u16(fake_disk[32], 19, FAKE_SECTOR_COUNT - 32);
+    fake_disk[0][510] = 0x55;
+    fake_disk[0][511] = 0xAA;
+    memcpy(fake_disk[32 + ROOT_DIR_LBA], "PART    TXT", 11);
+    list_result_t partition_listing = {0};
+    CHECK_EQ(fat_mount(), FAT_OK);
+    CHECK_EQ(fat_ls("/", capture_entry, &partition_listing), FAT_OK);
+    CHECK_EQ(partition_listing.count, 1);
+    CHECK_STR_EQ(partition_listing.name, "PART.TXT");
+
     format_fake_fat16();
     CHECK_EQ(fat_mount(), FAT_OK);
     CHECK_EQ(fat_is_dir("/"), FAT_OK);

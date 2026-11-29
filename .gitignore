@@ -45,3 +45,6 @@ __pycache__/
 *~
 *.swp
 .vscode/
+
+# Local hardware diagnostic builds
+picocalc/build-hwdiag*/

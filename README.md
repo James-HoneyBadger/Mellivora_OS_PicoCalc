@@ -8,6 +8,8 @@ Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 
 ![Illustrative Mellivora PicoCalc mockup](picocalc_mock_preview.svg)
 
+**Hardware review:** Pico 2 physical validation completed November 29, 2026. See [hardware validation and known limitations](docs/HARDWARE-VALIDATION.md). Other board variants are build-tested only for this baseline.
+
 **Stable download:** [v2.7.0](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/tag/v2.7.0). See the [changelog](docs/CHANGELOG.md) for release details.
 
 A shell, FAT-backed microSD storage, productivity apps, text and file

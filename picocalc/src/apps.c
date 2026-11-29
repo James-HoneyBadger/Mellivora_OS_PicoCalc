@@ -18,14 +18,11 @@
 void app_init(void) {
     hw_init();
     app_settings_init();
+    app_settings_load_user_themes();
+    app_settings_reload_theme();
 }
 
 void app_boot(void) {
-    /* Palettes live on the SD card, so they can only be registered once the
-       card is mounted. Re-apply the saved theme afterwards. */
-    app_settings_load_user_themes();
-    app_settings_reload_theme();
-
     /* A card with no settings file is either brand new or wiped, so walk the
        user through setup before anything else claims the screen. */
     if (app_settings_is_fresh()) {

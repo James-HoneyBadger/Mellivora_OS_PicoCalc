@@ -13,9 +13,9 @@
 /* RP2350 can drive SPI faster thanks to improved IO.
  * The platform define is available before the board header is included. */
 #if defined(PICO_RP2350A) || defined(PICO_RP2350)
-#define LCD_SPI_SPEED   40000000U
+#define LCD_SPI_SPEED   20000000U
 #else
-#define LCD_SPI_SPEED   25000000U
+#define LCD_SPI_SPEED   20000000U
 #endif
 
 #define LCD_PIN_SCK     10

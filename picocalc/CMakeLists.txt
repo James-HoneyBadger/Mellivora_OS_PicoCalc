@@ -101,7 +101,13 @@ if (CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         PROPERTIES COMPILE_OPTIONS "${MELLIVORA_WARNINGS}")
 endif()
 
+option(MELLIVORA_SD_READ_ONLY "Disable SD writes for recovery builds" OFF)
+if (MELLIVORA_SD_READ_ONLY)
+    target_compile_definitions(mellivora_picocalc PRIVATE MELLIVORA_SD_READ_ONLY=1)
+endif()
+
 target_compile_definitions(mellivora_picocalc PRIVATE
+    PICO_STACK_SIZE=0x1000
     PICO_DEFAULT_UART_BAUD_RATE=115200
     MELLIVORA_VERSION="${MELLIVORA_VERSION}"
     MELLIVORA_REPOSITORY="${MELLIVORA_REPOSITORY}"

@@ -1,3 +1,4 @@
+#include "core/textutil.h"
 /*
  * main.c — Mellivora OS PicoCalc runtime
  *
@@ -401,7 +402,7 @@ static void hist_clear(void) {
 static void hist_save(void) {
     if (!_fat_mounted) return;
     /* Build a single buffer of recent entries (newest last) */
-    char buf[HIST_ENTRY_SZ * 8 + 8];  /* keep last 8 lines max for write */
+    static char buf[HIST_ENTRY_SZ * 8 + 8];  /* keep last 8 lines max for write */
     size_t pos = 0;
     int start = (hist_count() > 8) ? hist_count() - 8 : 0;
     for (int i = start; i < hist_count(); i++) {
@@ -415,7 +416,7 @@ static void hist_save(void) {
     if (pos == 0) return;
     buf[pos] = '\0';
     /* Append-on-write: read existing + append + truncate to ~32 lines */
-    char existing[HIST_ENTRY_SZ * 32 + 16];
+    static char existing[HIST_ENTRY_SZ * 32 + 16];
     fat_file_t f;
     int32_t old_n = 0;
     if (fat_open(HISTORY_FILE, &f) == FAT_OK) {
@@ -441,7 +442,7 @@ static void hist_load(void) {
     if (!_fat_mounted) return;
     fat_file_t f;
     if (fat_open(HISTORY_FILE, &f) != FAT_OK) return;
-    char buf[HIST_ENTRY_SZ * 32 + 16];
+    static char buf[HIST_ENTRY_SZ * 32 + 16];
     int32_t n = fat_read(&f, (uint8_t *)buf, sizeof buf - 1);
     if (n <= 0) return;
     buf[n] = '\0';
@@ -926,7 +927,7 @@ static void cmd_help(const char *arg) {
     if (!strcmp(topic, "fs") || !strcmp(topic, "storage")) {
         out_str("Storage and filesystem commands:\n");
         out_str("  mount               Mount the SD FAT volume\n");
-        out_str("  ls [path]           List directory\n");
+        out_str("  ls [-l] [path]      List directory\n");
         out_str("  cd [path]           Change directory (persistent)\n");
         out_str("  cat <file>          Show file contents\n");
         out_str("  touch <file>        Create empty file\n");
@@ -1166,60 +1167,53 @@ static void cmd_dmesg(const char *arg) {
 }
 
 static void cmd_sysinfo(void) {
-    for (;;) {
-        runtime_metrics_t stats;
-        metrics_snapshot(&stats);
-        sys_clear();
-        out_str("  Mellivora OS v" MELLIVORA_VERSION " diagnostics\n");
-        out_str("  --------------------------------------\n");
+    watchdog_update();
+    runtime_metrics_t stats;
+    metrics_snapshot(&stats);
+    out_str("  Mellivora OS v" MELLIVORA_VERSION " diagnostics\n");
+    out_str("  --------------------------------------\n");
 #if defined(PICO_CYW43_SUPPORTED)
-        out_str("  Platform: RP2350 + CYW43 (Pico 2W)\n");
+    out_str("  Platform: RP2350 + CYW43 (Pico 2W)\n");
 #elif defined(PICO_RP2350A) || defined(PICO_RP2350)
-        out_str("  Platform: RP2350 (Pico 2)\n");
+    out_str("  Platform: RP2350 (Pico 2)\n");
 #else
-        out_str("  Platform: RP2040 (Pico)\n");
+    out_str("  Platform: RP2040 (Pico)\n");
 #endif
-        out_str("  Clock:    ");
-        out_fmt("%lu MHz    uptime %lu s\n",
-                (unsigned long)(clock_get_hz(clk_sys) / 1000000),
-                (unsigned long)(sys_time_ms() / 1000u));
-        out_fmt("  Core 0 load (estimated): %u%%\n", stats.core0_load_percent);
-        out_fmt("  Core 1 load (estimated): %u%%\n", stats.core1_load_percent);
-        out_fmt("  Heap: %lu used, %lu free, %u%% fragmented\n",
-                (unsigned long)stats.heap_used_bytes,
-                (unsigned long)stats.heap_free_bytes,
-                stats.heap_fragmentation_percent);
-        out_fmt("  RAM disk: %lu / %lu bytes, %lu files\n",
-                (unsigned long)stats.ramdisk_used_bytes,
-                (unsigned long)stats.ramdisk_capacity_bytes,
-                (unsigned long)ramdisk_file_count());
-        out_fmt("  SD throughput: read %lu KiB/s, write %lu KiB/s\n",
-                (unsigned long)stats.sd_read_kib_per_second,
-                (unsigned long)stats.sd_write_kib_per_second);
-        if (stats.battery_percent <= 100) {
-            out_fmt("  Battery gauge: %u%%%s\n", stats.battery_percent,
-                    stats.battery_charging ? " charging" : "");
-        } else {
-            out_str("  Battery gauge: unavailable\n");
-        }
-        out_str("  Battery gauge history (percent, 1 min/sample): ");
-        if (stats.battery_history_count == 0) {
-            out_str("no samples");
-        } else {
-            static const char levels[] = " .:-=+*#";
-            for (uint8_t i = 0; i < stats.battery_history_count; i++) {
-                uint8_t level = (uint8_t)((stats.battery_history[i] * 7u) / 100u);
-                out_char(levels[level]);
-            }
-        }
-        out_str("\n\n  Refresh: 1 second     Q: return to shell\n");
-
-        int key = getchar_timeout_us(0);
-        if (key == PICO_ERROR_TIMEOUT) key = kbd_getc();
-        if (key == 'q' || key == 'Q' || key == 0x03) break;
-        sys_sleep(1000);
+    out_str("  Clock:    ");
+    out_fmt("%lu MHz    uptime %lu s\n",
+            (unsigned long)(clock_get_hz(clk_sys) / 1000000),
+            (unsigned long)(sys_time_ms() / 1000u));
+    out_fmt("  Core 0 load (estimated): %u%%\n", stats.core0_load_percent);
+    if (core1_is_running()) out_fmt("  Core 1 load (estimated): %u%%\n", stats.core1_load_percent);
+    else out_str("  Core 1: disabled\n");
+    out_fmt("  Heap: %lu used, %lu free, %u%% fragmented\n",
+            (unsigned long)stats.heap_used_bytes,
+            (unsigned long)stats.heap_free_bytes,
+            stats.heap_fragmentation_percent);
+    out_fmt("  RAM disk: %lu / %lu bytes, %lu files\n",
+            (unsigned long)stats.ramdisk_used_bytes,
+            (unsigned long)stats.ramdisk_capacity_bytes,
+            (unsigned long)ramdisk_file_count());
+    out_fmt("  SD throughput: read %lu KiB/s, write %lu KiB/s\n",
+            (unsigned long)stats.sd_read_kib_per_second,
+            (unsigned long)stats.sd_write_kib_per_second);
+    if (stats.battery_percent <= 100) {
+        out_fmt("  Battery gauge: %u%%%s\n", stats.battery_percent,
+                stats.battery_charging ? " charging" : "");
+    } else {
+        out_str("  Battery gauge: unavailable\n");
     }
-    sys_clear();
+    out_str("  Battery gauge history (percent, 1 min/sample): ");
+    if (stats.battery_history_count == 0) {
+        out_str("no samples");
+    } else {
+        static const char levels[] = " .:-=+*#";
+        for (uint8_t i = 0; i < stats.battery_history_count; i++) {
+            uint8_t level = (uint8_t)((stats.battery_history[i] * 7u) / 100u);
+            out_char(levels[level]);
+        }
+    }
+    out_str("\n");
 }
 
 static void _ramdisk_list_entry(const char *name, uint32_t size, void *context) {
@@ -1374,30 +1368,38 @@ static void _fmt_size(uint32_t bytes, char *out, size_t out_sz) {
 
 static void _ls_entry_ex(const char *short_name, const char *long_name,
                          uint32_t size, bool is_dir, void *ctx) {
-    (void)ctx;
-    const char *name = long_name ? long_name : short_name;
+    const char *name = long_name && *long_name ? long_name : short_name;
+    if (sys_output_captured()) { out_fmt("%s\n", name); return; }
+    bool full = *(const bool *)ctx;
+    char sz[16];
+    if (is_dir) snprintf(sz, sizeof sz, "<DIR>");
+    else _fmt_size(size, sz, sizeof sz);
     uint32_t saved_fg = lcd_get_fg();
-    if (is_dir) {
-        lcd_set_fg(ui_color(UI_ACCENT));
-        out_fmt("  %s/\n", name);
+    lcd_set_fg(ui_color(is_dir ? UI_ACCENT : UI_TEXT));
+    if (full) {
+        out_fmt("%s  %s\n", sz, name);
     } else {
-        char sz[16];
-        _fmt_size(size, sz, sizeof sz);
-        lcd_set_fg(ui_color(UI_MUTED));
-        out_fmt("  %8s  ", sz);
-        lcd_set_fg(ui_color(UI_TEXT));
-        out_fmt("%s\n", name);
+        char row[LCD_COLS];
+        text_dir_row(row, LCD_COLS - 2, name, sz);
+        out_str(row);
+        out_char('\n');
     }
     lcd_set_fg(saved_fg);
+    watchdog_update();
 }
 
 static void cmd_ls(const char *arg) {
     if (!_fat_mounted) { out_str("Not mounted. Run 'mount' first.\n"); _last_exit = 1; return; }
+    bool full = false;
+    if (arg && !strncmp(arg, "-l", 2) && (!arg[2] || arg[2] == ' ')) {
+        full = true;
+        arg = skip_ws(arg + 2);
+    }
     char abs[CWD_MAX];
     if (arg && *arg) resolve_abs(arg, abs);
-    else             strncpy(abs, _cwd, CWD_MAX - 1);
+    else strncpy(abs, _cwd, CWD_MAX - 1);
     abs[CWD_MAX - 1] = '\0';
-    fat_result_t r = fat_ls_ex(abs, _ls_entry_ex, NULL);
+    fat_result_t r = fat_ls_ex(abs, _ls_entry_ex, &full);
     if (r != FAT_OK) { out_fmt("ls: %s\n", fat_result_str(r)); _last_exit = 1; }
 }
 
@@ -1720,7 +1722,8 @@ static void cmd_reboot(void) {
 static void cmd_shutdown(void) {
     out_str("Shutting down...\n");
     if (_fat_mounted) {
-        hist_save();
+        /* Hardware bring-up: no automatic SD writes. */
+        (void)hist_save;
         alias_save();
         var_save();
         cwd_persist();
@@ -2258,7 +2261,7 @@ static void dispatch_ex(char *line, bool record_history) {
 
     if (record_history) {
         hist_push(line);
-        hist_save();
+        /* Write-test isolation: history stays in RAM until validated. */
     }
 
     /* Split on ';', '&&', '||' outside quotes. */
@@ -3180,7 +3183,9 @@ int main(void) {
 #endif
     stdio_init_all();
     sleep_ms(250);
+    printf("BOOT: watchdog reset=%d\n", watchdog_enable_caused_reboot());
 
+    puts("BOOT: stdio ready");
     hal_init();
 
     gpio_init(PICO_PIN_PS);
@@ -3191,17 +3196,15 @@ int main(void) {
     strncpy(_sys_cwd, _cwd, sizeof _sys_cwd - 1);
     _sys_cwd[sizeof _sys_cwd - 1] = '\0';
 
+    puts("BOOT: keyboard init");
     kbd_init();
-    kbd_set_backlight(255);
     sys_sleep(20);
+    puts("BOOT: LCD init");
     lcd_init();
-    kbd_set_backlight(255);
+    puts("BOOT: LCD initialized");
     _lcd_ready = true;
     (void)ramdisk_init();
-    multicore_launch_core1(_core1_entry);
-
-    lcd_cls(LCD_BLACK);
-    out_str("\x1b[2J\x1b[H");
+    ui_theme_defer_paint(true);
 
     const char *target_name =
 #ifdef PICO_CYW43_SUPPORTED
@@ -3212,12 +3215,15 @@ int main(void) {
         "Pico";
 #endif
     lcd_splash_show(MELLIVORA_VERSION, target_name, 10);
+    kbd_set_backlight(255);
 
     /* Match the official PicoCalc boot flow: give the SD card time to settle. */
     sleep_ms(1200);
     lcd_splash_show(MELLIVORA_VERSION, target_name, 40);
 
+    puts("BOOT: SD init");
     sd_result_t sd_r = sd_init();
+    puts("BOOT: SD init returned");
     if (sd_r == SD_OK) {
         lcd_splash_show(MELLIVORA_VERSION, target_name, 60);
         dmesg_log("SD: card initialized");
@@ -3237,12 +3243,12 @@ int main(void) {
             hist_load();
             lcd_splash_show(MELLIVORA_VERSION, target_name, 90);
         } else {
-            out_str("SD: FAT mount failed\n");
+            puts("SD: FAT mount failed");
             dmesg_log("FAT: mount failed");
             lcd_splash_show(MELLIVORA_VERSION, target_name, 70);
         }
     } else {
-        out_str("SD: card not detected\n");
+        puts("SD: card not detected");
         dmesg_log("SD: card not detected");
         lcd_splash_show(MELLIVORA_VERSION, target_name, 50);
     }
@@ -3251,9 +3257,16 @@ int main(void) {
     lcd_splash_show(MELLIVORA_VERSION, target_name, 100);
     sleep_ms(200);
 
-    lcd_cls(LCD_BLACK);
-    out_str("\x1b[2J\x1b[H");
+    ui_theme_defer_paint(false);
+    lcd_set_fg(ui_color(UI_TEXT));
+    lcd_cls(ui_color(UI_BG));
+    printf("\x1b[2J\x1b[H");
     out_str(BANNER);
+#ifdef MELLIVORA_SD_READ_ONLY
+    if (_fat_mounted) out_str("  SD recovery: read-only.\n\n");
+#else
+    if (_fat_mounted) out_str("  SD write-test candidate.\n\n");
+#endif
 
     /* Optional startup profile: aliases, variables, prompt, startup commands. */
     if (_fat_mounted) shell_run_script("/PROFILE.CFG", true);
@@ -3281,9 +3294,13 @@ int main(void) {
     if (_fat_mounted) app_boot();
     if (_fat_mounted) app_planner_remind();
 
+    puts("BOOT: single-core diagnostic mode");
+    /* Isolate core1 queue and LCD synchronization during hardware bring-up. */
+    (void)_core1_entry;
     /* Enable status bar on last LCD row */
     _statusbar_enabled = true;
     _draw_status_bar();
+    metrics_sample_battery();
 
     out_prompt();
     lcd_cursor_enable(true, true);
@@ -3300,12 +3317,18 @@ int main(void) {
     /* Idle backlight dim — saves the LCD/CYW43 a little power */
     uint32_t last_activity_ms = sys_time_ms();
     bool dimmed = false;
+    uint32_t last_battery_ms = sys_time_ms();
     const uint32_t IDLE_DIM_MS = 60000U;        /* 60s idle -> dim */
     const uint32_t IDLE_SCREENSAVER_MS = 180000U; /* 3 min idle -> screensaver */
     uint8_t saved_backlight = 255;
 
     for (;;) {
         watchdog_update();
+        audio_service_poll();
+        if (!core1_is_running() && sys_time_ms() - last_battery_ms >= 60000u) {
+            metrics_sample_battery();
+            last_battery_ms = sys_time_ms();
+        }
         int ch = read_input();
         if (ch < 0) {
             lcd_cursor_tick();

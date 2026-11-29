@@ -19,6 +19,7 @@ static bool _sys_lcd_in_csi  = false; /* inside ESC [ ... sequence */
 static int _sys_more_lines = 0;
 
 static void sys_console_write_raw_char(char c) {
+    watchdog_update();
     if (sys_output_capture_char(c)) return;
     putchar_raw(c);
 
@@ -60,8 +61,8 @@ void sys_more_set(bool enabled) {
 }
 
 static void sys_more_prompt(void) {
-    static const char prompt[] = " -- MORE -- (Space=page, Enter=line, q=quit) ";
-    static const char clear[] = "\r                                                \r";
+    static const char prompt[] = "-- MORE -- Space/Enter/Q";
+    static const char clear[] = "\r                                       \r";
 
     for (size_t i = 0; i < sizeof(prompt) - 1; i++) sys_console_write_raw_char(prompt[i]);
     int key = sys_getchar();

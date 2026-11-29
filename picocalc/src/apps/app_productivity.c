@@ -249,7 +249,7 @@ static bool planner_valid_date(const char *date) {
 }
 
 static int planner_load(planner_item_t *items, int max_items) {
-    char buf[APP_READ_MAX + 1];
+    char *buf = (char *)g_app_io_buf;
     int n = sys_fread(PLANNER_FILE, buf, APP_READ_MAX);
     if (n < 0) return 0;
     buf[n] = '\0';
@@ -376,13 +376,14 @@ void app_planner_remind(void) {
     planner_today_string(today, sizeof today);
     if (strcmp(today, reminded_date) == 0) return;
 
-    planner_item_t items[PLANNER_ITEMS_MAX];
+    planner_item_t *items = malloc(PLANNER_ITEMS_MAX * sizeof *items);
+    if (!items) { print_line("Planner: insufficient memory for reminder"); return; }
     int count = planner_load(items, PLANNER_ITEMS_MAX);
     int due = 0;
     for (int i = 0; i < count; i++)
         if (strcmp(items[i].date, today) == 0) due++;
     copy_cstr(reminded_date, sizeof reminded_date, today);
-    if (due == 0) return;
+    if (due == 0) { free(items); return; }
 
     print_line("Planner reminder: today's entries");
     for (int i = 0; i < count; i++) {
@@ -391,6 +392,7 @@ void app_planner_remind(void) {
         snprintf(out, sizeof out, "  %s", items[i].text);
         print_line(out);
     }
+    free(items);
 }
 
 void app_planner(const char *arg) {

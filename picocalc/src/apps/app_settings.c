@@ -93,7 +93,7 @@ static void settings_apply_live(void) {
 }
 
 static bool settings_load(bool verbose) {
-    char buf[APP_READ_MAX + 1];
+    char *buf = (char *)g_app_io_buf;
     int n = sys_fread(SETTINGS_FILE, buf, APP_READ_MAX);
     if (n < 0) {
         g_settings.loaded = false;
@@ -124,8 +124,8 @@ static bool settings_load(bool verbose) {
 }
 
 static bool settings_save(bool verbose) {
-    char buf[APP_READ_MAX] = {0};
-    int n = snprintf(buf, sizeof buf,
+    char *buf = (char *)g_app_io_buf;
+    int n = snprintf(buf, APP_READ_MAX,
                      "# Mellivora PicoCalc settings\n"
                      "NAME=%s\n"
                      "BACKLIGHT=%d\n"
@@ -141,7 +141,7 @@ static bool settings_save(bool verbose) {
                      *g_settings.startup_app ? g_settings.startup_app : "none",
                      *g_settings.autorun_path ? g_settings.autorun_path : "none",
                      *g_settings.theme ? g_settings.theme : "noir");
-    if (n < 0 || n >= (int)sizeof buf) {
+    if (n < 0 || n >= (int)APP_READ_MAX) {
         if (verbose) print_line("settings: buffer overflow while saving");
         return false;
     }
