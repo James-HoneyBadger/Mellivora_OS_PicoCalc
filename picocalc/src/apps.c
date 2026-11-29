@@ -96,7 +96,7 @@ static app_cmd_entry_t *app_table(size_t *out_count) {
         {"yes", app_yes}, {"tee", app_tee},
         {"base64", app_base64}, {"crc32", app_crc32},
         {"units", app_units}, {"pass", app_pass}, {"password", app_pass},
-        {"life", app_life}, {"tetris", app_tetris},
+        {"life", app_life}, {"tetris", app_tetris}, {"galaga", app_galaga},
         {"mandelbrot", app_mandelbrot}, {"fractal", app_mandelbrot},
         {"piano", app_piano}, {"forth", app_forth},
         {"minesweeper", app_minesweeper}, {"mines", app_minesweeper},

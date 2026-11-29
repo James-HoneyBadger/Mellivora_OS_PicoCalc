@@ -237,3 +237,7 @@ See [LICENSE](LICENSE).
 ## Licensing transition
 
 Future first-party development is licensed under GNU GPL version 3 only (GPL-3.0-only), subject to applicable copyright and third-party rights. See [LICENSE](LICENSE). Previously granted MIT permissions remain valid; see [LICENSE-MIT-LEGACY](LICENSE-MIT-LEGACY). Existing third-party notices and licenses remain in effect. Historical releases retain their original licensing. The dependency and contribution audit for the next GPL release is pending.
+
+## HB Link and Honey Badger Arcade (development preview)
+
+Live USB serial connectivity, byte-verified YMODEM transfers, optional preservation bundles, and new graphical HB Tetris and HB Galaga applications are being developed on this branch. See [HB Link: architecture, hardware proof and usage](docs/HB-LINK.md). The stable firmware remains independent of all host utilities.

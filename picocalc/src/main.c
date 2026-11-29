@@ -897,7 +897,7 @@ static void cmd_help(const char *arg) {
         out_str("    notes journal todo planner habits bookmarks\n");
         out_str("          calc basic tcc forth home dashboard sysmon samples\n");
         out_str("          head tail grep sort wc cut rev tr sed md find hexdump\n");
-        out_str("          games snake tetris life piano mandelbrot paint sprite\n");
+        out_str("          games snake tetris galaga life piano mandelbrot paint sprite\n");
         out_str("          stopwatch pomodoro clock cal theme\n\n");
 
 #ifdef PICO_CYW43_SUPPORTED
@@ -980,7 +980,8 @@ static void cmd_help(const char *arg) {
     if (!strcmp(topic, "games") || !strcmp(topic, "fun")) {
         out_str("Games and creative tools:\n");
         out_str("  snake             Classic snake (persistent high score)\n");
-        out_str("  tetris            Tetris\n");
+        out_str("  tetris            HB Tetris\n");
+        out_str("  galaga            HB Galaga\n");
         out_str("  life              Conway's Game of Life\n");
         out_str("  mandelbrot        Mandelbrot viewer\n");
         out_str("  piano             On-screen piano (PWM audio)\n");
@@ -1868,7 +1869,7 @@ bool sys_output_captured(void) {
     X("stopwatch", "apps") X("timer", "apps") X("pomodoro", "apps") X("screenshot", "system") \
     X("unset", "shell") X("watch", "apps") X("diff", "apps") X("env", "shell") X("lock", "apps") \
     X("xxd", "apps") X("strings", "apps") X("yes", "apps") X("tee", "apps") X("life", "apps") \
-    X("tetris", "apps") X("mandelbrot", "apps") X("fractal", "apps") X("piano", "apps") \
+    X("tetris", "apps") X("galaga", "apps") X("mandelbrot", "apps") X("fractal", "apps") X("piano", "apps") \
     X("forth", "apps") X("xmodem", "apps") X("theme", "apps") X("sysinfo", "system") \
     X("cursor", "system") X("hw", "system") X("workbench", "system") \
     X("gpio", "system") X("pwm", "system") X("i2cdetect", "system") X("i2c", "system") \
