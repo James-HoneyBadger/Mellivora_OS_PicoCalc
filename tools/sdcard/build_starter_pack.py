@@ -26,6 +26,9 @@ STARTER = pathlib.Path(__file__).resolve().parent / "starter"
 
 # Documentation copied verbatim into docs/ on the card: (source, arcname).
 DOC_FILES = [
+    ("LICENSE", "LICENSE.TXT"),
+    ("LICENSE-MIT-LEGACY", "LICENSE-MIT-LEGACY.TXT"),
+    ("docs/RELEASE_LICENSING.md", "docs/RELEASE_LICENSING.md"),
     ("README.md", "docs/README.md"),
     ("docs/USER_GUIDE.md", "docs/USER_GUIDE.md"),
     ("docs/COMMANDS.md", "docs/COMMANDS.md"),
@@ -68,6 +71,7 @@ themes/  Palette files. Apply one with:   theme ocean
 bin/     Shell scripts. Run one with:     script /bin/hello.sh
 
 docs/    Offline copies of the user and hardware documentation.
+LICENSE.TXT and LICENSE-MIT-LEGACY.TXT contain the project license texts.
 
 First things to try
 -------------------
@@ -155,7 +159,7 @@ def build(out: pathlib.Path, version: str) -> int:
         if path.is_file():
             docs.append((arcname, path))
         else:
-            print(f"warning: {source} not found, skipped", file=sys.stderr)
+            raise SystemExit(f"required starter pack document missing: {source}")
 
     out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
