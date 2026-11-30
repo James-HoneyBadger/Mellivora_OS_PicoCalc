@@ -160,7 +160,9 @@ make -C tools/sdk APP=myapp APP_NAME="My App"
 Copy `tools/sdk/build/myapp.mapp` to `/apps` and it appears in the launcher.
 See [tools/sdk/README.md](tools/sdk/README.md) for the ABI and the `.mapp`
 container format. Native modules run with firmware privileges and are not
-sandboxed.
+sandboxed; the home-screen launcher and `mpkg install` run them the same way,
+so only install modules from sources you trust. BASIC, Tiny C, and Forth are
+interpreted and are not an isolation boundary either.
 
 ### Bonus — use it as a pocket console
 
