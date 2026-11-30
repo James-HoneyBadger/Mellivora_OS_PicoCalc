@@ -1859,7 +1859,7 @@ bool sys_output_captured(void) {
     X("tasks-export", "apps") X("journal-export", "apps") X("habits-export", "apps") \
     X("games", "apps") X("game", "apps") X("dice", "apps") X("coin", "apps") X("guess", "apps") \
     X("snake", "apps") X("sprite", "apps") X("terminal", "apps") X("term", "apps") X("tty", "apps") \
-    X("serial", "apps") X("home", "apps") X("launcher", "apps") X("dashboard", "apps") \
+    X("serial", "apps") X("rawterm", "apps") X("home", "apps") X("launcher", "apps") X("dashboard", "apps") \
     X("status", "apps") X("sysmon", "apps") X("monitor", "apps") X("settings", "apps") \
     X("set", "shell") X("todo", "apps") X("tasks", "apps") X("planner", "apps") X("agenda", "apps") \
     X("plan", "apps") X("samples", "apps") X("demos", "apps") X("clock", "time") X("cal", "time") \

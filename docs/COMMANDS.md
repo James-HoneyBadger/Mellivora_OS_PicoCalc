@@ -257,6 +257,7 @@ without one, so the indexer always records a digest (from a published
 | `sprite`                   | 16x16 sprite editor                               |
 | `snake`                    | Classic snake (persistent high score)             |
 | `tetris`                   | Tetris                                            |
+| `galaga`                   | HB Galaga arcade shooter                          |
 | `life`                     | Conway's Game of Life                             |
 | `mandelbrot` / `fractal`   | Mandelbrot zoom                                   |
 | `piano`                    | On-screen piano (PWM audio)                       |

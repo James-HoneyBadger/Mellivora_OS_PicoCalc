@@ -1,13 +1,13 @@
 # Baseline Report
 
-Generated: 2026-11-22T21:35:54Z
+Generated: 2026-11-30T13:14:43Z
 
 ## Static Metrics
 
 - C source/header files in picocalc/src: 115
-- Total C lines (picocalc/src/*.c): 27193
-- Total markdown lines (docs/*.md): 3694
-- Command reference entries (table rows): 173
+- Total C lines (picocalc/src/*.c): 27619
+- Total markdown lines (docs/*.md): 4274
+- Command reference entries (table rows): 174
 
 ## Dynamic Hardware Metrics (manual capture placeholder)
 
