@@ -4,7 +4,7 @@ All notable changes to **Mellivora OS for PicoCalc** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.8.0] - 2026-11-30
 
 ### Added
 
@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the loader now rejects incompatible images with specific diagnostics. The
   SDK packer emits v2 headers, and `abi_layout_probe`, `abi_cap_probe`, and
   `abi_import_probe` qualification apps are built alongside the samples.
+- **Honey Badger Arcade** — graphical `tetris` and the new `galaga`
+  fixed-screen arcade shooter, both playable entirely from the keyboard.
+- **HB Link** — an optional local-first host companion for live USB-serial
+  shell access, byte-verified YMODEM transfers, and preservation bundles;
+  the firmware remains fully independent without it. See
+  [`docs/HB-LINK.md`](HB-LINK.md).
 
 ## [2.7.0] - 2026-11-29
 
