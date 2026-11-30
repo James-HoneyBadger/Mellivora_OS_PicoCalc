@@ -118,7 +118,6 @@ static void test_arith(void) {
     strcpy(line, "$((1/0))");
     shell_expand_vars(line, sizeof line, lookup, NULL, 0);
     CHECK_STR_EQ(line, "$((1/0))");
-
     strcpy(line, "'$((2+3))'");
     shell_expand_vars(line, sizeof line, lookup, NULL, 0);
     CHECK_STR_EQ(line, "'$((2+3))'");
