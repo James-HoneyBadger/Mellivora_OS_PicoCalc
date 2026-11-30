@@ -10,7 +10,9 @@ ELF_HEADER = struct.Struct("<16sHHIIIIIHHHHHH")
 SECTION_HEADER = struct.Struct("<IIIIIIIIII")
 SYMBOL = struct.Struct("<IIIBBH")
 REL = struct.Struct("<II")
-MAPP_HEADER = struct.Struct("<4sHHIIIII32s")
+MAPP_HEADER = struct.Struct("<4sHHIIIII32sIBBBBBBHIII11I")
+if MAPP_HEADER.size != 128:
+    raise SystemExit("mapp_pack: v2 MAPP header must be 128 bytes; update mapp.h first")
 SHT_SYMTAB = 2
 SHT_REL = 9
 SHT_RELA = 4
@@ -18,6 +20,12 @@ SHT_NOBITS = 8
 SHF_ALLOC = 2
 R_ARM_ABS32 = 2
 R_ARM_TARGET1 = 38
+
+# v2 container contract (mirrors mapp.h mapp_header_t).
+FORMAT_VERSION = 2
+ABI_VERSION = 3
+TARGET_ARCH_THUMB = 1
+FW_UNBOUNDED = (255, 255, 255)
 
 
 def fail(message):
@@ -130,8 +138,17 @@ def pack_elf(elf_path, app_name):
     if not name or len(name) > 31:
         fail("application name must be 1-31 UTF-8 bytes")
     packed_header = MAPP_HEADER.pack(
-        b"MAPP", 1, 1, MAPP_HEADER.size, image_size, bss_size,
+        b"MAPP", FORMAT_VERSION, 1, MAPP_HEADER.size, image_size, bss_size,
         entry_offset, len(relocations), name.ljust(32, b"\0"),
+        ABI_VERSION,
+        0, 0, 0,            # minimum firmware (0.0.0 = no lower bound)
+        FW_UNBOUNDED[0], FW_UNBOUNDED[1], FW_UNBOUNDED[2],
+        TARGET_ARCH_THUMB,
+        0,                  # required capabilities (the loader tests the
+                            # calls it uses at run time)
+        0,                  # min arena bytes
+        0,                  # max arena bytes (0 = unbounded)
+        *(0,) * 11,         # reserved, must be zero
     )
     relocation_table = b"".join(struct.pack("<I", offset) for offset in relocations)
     return packed_header + relocation_table + image
@@ -145,8 +162,14 @@ def pack_bytecode(bytecode_path, app_name):
     if not name or len(name) > 31:
         fail("application name must be 1-31 UTF-8 bytes")
     return MAPP_HEADER.pack(
-        b"MAPP", 1, 2, MAPP_HEADER.size, len(image), 0, 0, 0,
+        b"MAPP", FORMAT_VERSION, 2, MAPP_HEADER.size, len(image), 0, 0, 0,
         name.ljust(32, b"\0"),
+        ABI_VERSION,
+        0, 0, 0,
+        FW_UNBOUNDED[0], FW_UNBOUNDED[1], FW_UNBOUNDED[2],
+        TARGET_ARCH_THUMB,
+        0, 0, 0,
+        *(0,) * 11,
     ) + image
 
 
