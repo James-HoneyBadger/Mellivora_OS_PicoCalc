@@ -4,6 +4,16 @@ All notable changes to **Mellivora OS for PicoCalc** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **`reboot` was a no-op** — SDK 2.x `watchdog_reboot()` re-arms the watchdog
+  and returns (SDK 1.x hung), so the shell's main loop immediately re-armed
+  the 100 ms timeout and the reset never fired. `cmd_reboot()` and the HAL
+  reboot adapter now hang in `__wfi()` after re-arming so the reset can
+  complete.
+
 ## [2.9.0] - 2026-11-30
 
 ### Security

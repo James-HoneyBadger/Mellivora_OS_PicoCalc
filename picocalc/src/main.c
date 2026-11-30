@@ -1716,6 +1716,10 @@ static void cmd_reboot(void) {
     out_str("Rebooting...\n");
     sleep_ms(100);
     watchdog_reboot(0, 0, 100);
+    /* SDK 2.x watchdog_reboot() re-arms the watchdog and returns. If we go
+     * back to the main loop, watchdog_update() re-arms the 100 ms timeout on
+     * every pass and the reset never fires. Stop tickling it and wait. */
+    for (;;) __wfi();
 }
 
 /* Flush all persistent state, blank the display, then halt

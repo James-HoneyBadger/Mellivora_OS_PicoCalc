@@ -10,6 +10,7 @@
 #include "hal/hal.h"
 
 #include "pico/stdlib.h"
+#include "hardware/sync.h"
 #include "hardware/watchdog.h"
 
 #include "syscall.h"
@@ -91,7 +92,12 @@ static void _hal_pico_beep(int freq_hz, int duration_ms) {
 /* ------------------------------------------------------------------ */
 
 static void _hal_pico_watchdog_update(void) { watchdog_update(); }
-static void _hal_pico_reboot(void) { watchdog_reboot(0, 0, 100); }
+static void _hal_pico_reboot(void) {
+    watchdog_reboot(0, 0, 100);
+    /* SDK 2.x watchdog_reboot() returns after re-arming; do not return to a
+     * caller that may keep tickling the watchdog. */
+    for (;;) __wfi();
+}
 
 /* ------------------------------------------------------------------ */
 /* HAL instance                                                         */
