@@ -617,7 +617,14 @@ static int _net_http_get_impl(const char *host, uint16_t port, const char *path,
     int rlen = snprintf(req, sizeof req,
         "GET %s HTTP/1.0\r\nHost: %s\r\nConnection: close\r\n"
         "User-Agent: MellivoraOS/1.0\r\n\r\n", path, host);
-    if (rlen <= 0 || net_tcp_send(c, req, (size_t)rlen) < 0) {
+    /* Reject a request line that did not fit: snprintf returns the length it
+       would have written, so a value >= sizeof req means the buffer was
+       truncated and sending that many bytes would read past the stack. */
+    if (rlen <= 0 || (size_t)rlen >= sizeof req) {
+        net_tcp_close(c);
+        return -1;
+    }
+    if (net_tcp_send(c, req, (size_t)rlen) < 0) {
         net_tcp_close(c);
         return -1;
     }

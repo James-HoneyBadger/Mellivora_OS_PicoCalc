@@ -200,6 +200,10 @@
     "source": "shell completion"
   },
   {
+    "name": "galaga",
+    "source": "shell completion"
+  },
+  {
     "name": "game",
     "source": "shell completion"
   },
@@ -453,6 +457,10 @@
   },
   {
     "name": "ramdisk",
+    "source": "shell completion"
+  },
+  {
+    "name": "rawterm",
     "source": "shell completion"
   },
   {

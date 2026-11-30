@@ -39,6 +39,22 @@ On Fedora:
 sudo dnf install cmake arm-none-eabi-gcc-cs arm-none-eabi-newlib make git python3
 ```
 
+On macOS, `brew install arm-none-eabi-gcc` currently installs GCC 16, which
+is built `--without-headers` and ships **no newlib** (`libc.a` missing), so
+the Pico SDK link step fails with `cannot find -lc`. Use a complete
+toolchain that includes newlib, for example the xPack GNU Arm Embedded GCC:
+
+```bash
+# download and extract (GCC + binutils + newlib)
+curl -L -o /tmp/arm-gcc.tar.gz \
+  https://github.com/xpack-dev-tools/arm-none-eabi-gcc-xpack/releases/download/v15.2.1-1.1/xpack-arm-none-eabi-gcc-15.2.1-1.1-darwin-arm64.tar.gz
+mkdir -p ~/.local/xpack && tar -C ~/.local/xpack -xzf /tmp/arm-gcc.tar.gz
+export PATH="$HOME/.local/xpack/xpack-arm-none-eabi-gcc-15.2.1-1.1/bin:$PATH"
+```
+
+Run `arm-none-eabi-gcc --version` and confirm it is the xPack build, then
+`make picocalc` as below.
+
 ### Building
 
 ```bash

@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Formal application ABI contract (format v2)** — a normative
+  [`docs/ABI.md`](ABI.md) and hardened loader define the `.mapp` binary
+  interface: a 128-byte v2 header carrying the required ABI version, firmware
+  version range, target architecture, required capabilities, arena bounds,
+  and reserved words (the legacy 60-byte v1 header still loads); the import
+  table keeps its published v3 slots with compile-time layout assertions; and
+  the loader now rejects incompatible images with specific diagnostics. The
+  SDK packer emits v2 headers, and `abi_layout_probe`, `abi_cap_probe`, and
+  `abi_import_probe` qualification apps are built alongside the samples.
+
+## [2.7.0] - 2026-11-29
+
+### Added
+
 - **First-boot setup wizard** — a fresh card now opens `setup`, which names
   the device, picks a palette, sets the backlight, and offers Wi-Fi. `Esc`
   keeps the defaults, the name is validated as it is typed, and the answers

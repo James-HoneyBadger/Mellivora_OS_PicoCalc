@@ -6,10 +6,10 @@ Build the included sample in seconds with an ARM GNU toolchain and Python 3:
 make -C tools/sdk
 ```
 
-`make` builds both samples (`hello` and `plasma`); `make APP=plasma` builds
-just one. Either `.mapp` can be copied to `/apps/` on the FAT32 microSD card
-and appears in the launcher. Build your own standalone C app by placing
-`name.c` here and running `make APP=name`.
+`make` builds every sample (`hello`, `plasma`, and the three ABI probes);
+`make APP=plasma` builds just one. Any `.mapp` can be copied to `/apps/` on
+the FAT32 microSD card and appears in the launcher. Build your own standalone
+C app by placing `name.c` here and running `make APP=name`.
 
 Include `mapp.h`, define `mapp_main(const mapp_api_t *, int32_t, char **)`, and
 use only the API table for firmware services. The target is freestanding and
@@ -17,6 +17,12 @@ has no libc; compile for Cortex-M0+ Thumb. The packer applies the ELF
 `R_ARM_ABS32` relocations and rejects unsupported allocated sections, so code,
 read-only data, initialized data, and BSS can be moved together into the
 firmware's 16 KiB SRAM arena. Do not retain pointers after returning.
+
+The packer now emits the 128-byte **format v2** header: it declares the
+required ABI version, firmware version range, target architecture, required
+capabilities, arena bounds, and reserved words, all documented in
+[`docs/ABI.md`](../../docs/ABI.md). Format v1 headers (60 bytes) are still
+loaded.
 
 The ABI is append-only. Accept a loader at or above your build's minimum and
 test for the calls you use:
@@ -39,8 +45,20 @@ non-blocking `audio_tone`/`audio_stop`.
 **v3** adds a 4-voice mixer: `audio_note(wave, freq, duration_ms, volume,
 attack_ms, release_ms, voice)` with `MAPP_WAVE_SQUARE/TRIANGLE/NOISE` and
 `audio_voice_stop(voice)`. Test `MAPP_CAP_AUDIO_MIXER` before using it.
-`plasma.c` plays a triangle arpeggio through it and falls back to beeps on
-v2 loaders. `gfxbench` on the device reports the real panel throughput.
+
+`plasma.c` plays a triangle arpeggio through the mixer and falls back to
+beeps on v2 loaders. `gfxbench` on the device reports the real panel
+throughput.
+
+## ABI qualification apps
+
+The SDK also builds the applications the ABI contract requires:
+
+- `abi_layout_probe` — prints `mapp_api_t` and header sizes plus the pinned
+  offsets; the build fails if a compile-time layout assertion moves.
+- `abi_cap_probe` — prints the `MAPP_CAP_*` bits the loader reports.
+- `abi_import_probe` — calls every import slot safely, skips optional calls
+  when their capability is clear, and checks error paths.
 
 ## Graphics surfaces
 

@@ -348,6 +348,8 @@ void app_games(const char *arg) {
         print_line("  2 coin flips");
         print_line("  3 guess-the-number");
         print_line("  4 snake");
+        print_line("  5 HB Tetris");
+        print_line("  6 HB Galaga");
         print_line("  q return");
         int ch = sys_getchar();
         sys_putchar('\n');
@@ -355,6 +357,8 @@ void app_games(const char *arg) {
         else if (ch == '2') app_coin("");
         else if (ch == '3') app_guess("");
         else if (ch == '4') app_snake("");
+        else if (ch == '5') app_tetris("");
+        else if (ch == '6') app_galaga("");
         return;
     }
 
@@ -362,7 +366,9 @@ void app_games(const char *arg) {
     else if (ci_eq(cmd, "coin")) app_coin(s);
     else if (ci_eq(cmd, "guess")) app_guess(s);
     else if (ci_eq(cmd, "snake")) app_snake(s);
-    else print_line("usage: games [dice|coin|guess|snake]");
+    else if (ci_eq(cmd, "tetris")) app_tetris(s);
+    else if (ci_eq(cmd, "galaga")) app_galaga(s);
+    else print_line("usage: games [dice|coin|guess|snake|tetris|galaga]");
 }
 
 /* ============================================================
@@ -702,162 +708,284 @@ void app_life(const char *arg) {
     }
 }
 
-/* Tetris */
-#define TETRIS_W 10
-#define TETRIS_H 18
-#define TETRIS_TYPES 7
-
-static const uint16_t _tetris_shapes[TETRIS_TYPES][4] = {
-    /* I */ {0x0F00, 0x2222, 0x00F0, 0x4444},
-    /* O */ {0x6600, 0x6600, 0x6600, 0x6600},
-    /* T */ {0x0E40, 0x4C40, 0x4E00, 0x4640},
-    /* S */ {0x06C0, 0x8C40, 0x6C00, 0x4620},
-    /* Z */ {0x0C60, 0x4C80, 0xC600, 0x2640},
-    /* J */ {0x0E80, 0xC440, 0x2E00, 0x44C0},
-    /* L */ {0x0E20, 0x44C0, 0x8E00, 0xC440},
+/* Graphical falling blocks. Render only changed cells; no framebuffer. */
+#define BW 10
+#define BH 20
+#define BC 13
+static const uint16_t shapes[7][4] = {
+    {0x0F00,0x2222,0x00F0,0x4444}, {0x6600,0x6600,0x6600,0x6600},
+    {0x0E40,0x4C40,0x4E00,0x4640}, {0x06C0,0x8C40,0x6C00,0x4620},
+    {0x0C60,0x4C80,0xC600,0x2640}, {0x0E80,0xC440,0x2E00,0x44C0},
+    {0x0E20,0x44C0,0x8E00,0xC440}
 };
-
-static bool tetris_cell(uint16_t shape, int r, int c) {
-    return (shape & (0x8000u >> (r * 4 + c))) != 0;
+static const uint32_t block_colors[] = {
+    0x18232E,0x48C9DD,0xE9C65A,0xB98BE7,0x62C58B,0xE66F78,0x6C91EA,0xE9A05B
+};
+static bool block_bit(int t,int r,int y,int x) {
+    return (shapes[t][r] & (0x8000u >> (y*4+x))) != 0;
 }
-
+static bool block_fits(uint8_t b[BH][BW],int t,int r,int px,int py) {
+    for(int y=0;y<4;y++) for(int x=0;x<4;x++) if(block_bit(t,r,y,x)) {
+        int xx=px+x, yy=py+y;
+        if(xx<0 || xx>=BW || yy<0 || yy>=BH || b[yy][xx]) return false;
+    }
+    return true;
+}
+static int block_next(uint8_t bag[7],int *at) {
+    if(*at>=7) {
+        for(int i=0;i<7;i++) bag[i]=(uint8_t)i;
+        for(int i=6;i>0;i--) {
+            int j=(int)(games_rand_u32()%(uint32_t)(i+1));
+            uint8_t tmp=bag[i]; bag[i]=bag[j]; bag[j]=tmp;
+        }
+        *at=0;
+    }
+    return bag[(*at)++];
+}
+static void block_cell(int x,int y,int size,uint8_t v) {
+    lcd_fill_rect((uint16_t)x,(uint16_t)y,(uint16_t)(size-1),(uint16_t)(size-1),block_colors[v]);
+    if(v) {
+        lcd_draw_hline((uint16_t)(x+1),(uint16_t)(y+1),(uint16_t)(size-3),0xF0E9DB);
+        lcd_draw_vline((uint16_t)(x+1),(uint16_t)(y+2),(uint16_t)(size-4),0xF0E9DB);
+    }
+}
+static void block_label(int x,int y,const char *s) {
+    lcd_draw_str((uint16_t)x,(uint16_t)y,s,0xE9DFCA,0x101820);
+}
+static void block_hud(unsigned score,unsigned lines,int next) {
+    char s[20];
+    lcd_fill_rect(159,46,151,138,0x101820);
+    block_label(166,48,"SCORE");
+    snprintf(s,sizeof s,"%lu",(unsigned long)score); block_label(166,66,s);
+    snprintf(s,sizeof s,"LINES %u",lines); block_label(166,88,s);
+    snprintf(s,sizeof s,"LEVEL %u",1+lines/10); block_label(166,106,s);
+    block_label(166,130,"NEXT");
+    for(int y=0;y<4;y++) for(int x=0;x<4;x++)
+        block_cell(242+x*12,130+y*12,12,block_bit(next,0,y,x)?(uint8_t)(next+1):0);
+}
 void app_tetris(const char *arg) {
     (void)arg;
-    static uint8_t board[TETRIS_H][TETRIS_W];
-    memset(board, 0, sizeof board);
-    int score = 0;
-    int type = (int)(games_rand_u32() % TETRIS_TYPES);
-    int rot = 0, px = 3, py = 0;
-    uint32_t tick_ms = 500;
-    bool game_over = false;
-
-    while (!game_over) {
-        /* Render */
-        sys_clear();
-        char hdr[48];
-        snprintf(hdr, sizeof hdr, "Tetris  score:%d  q=quit", score);
-        print_line(hdr);
-
-        /* Merge current piece temporarily */
-        uint8_t disp[TETRIS_H][TETRIS_W];
-        memcpy(disp, board, sizeof board);
-        uint16_t shape = _tetris_shapes[type][rot % 4];
-        for (int r = 0; r < 4; r++)
-            for (int c = 0; c < 4; c++)
-                if (tetris_cell(shape, r, c) && py + r >= 0 &&
-                    py + r < TETRIS_H && px + c >= 0 && px + c < TETRIS_W)
-                    disp[py + r][px + c] = (uint8_t)(type + 1);
-
-        for (int y = 0; y < TETRIS_H; y++) {
-            char row[TETRIS_W + 3];
-            row[0] = '|';
-            for (int x = 0; x < TETRIS_W; x++)
-                row[x + 1] = disp[y][x] ? '#' : ' ';
-            row[TETRIS_W + 1] = '|';
-            row[TETRIS_W + 2] = '\0';
-            print_line(row);
-        }
-        {
-            char bot[TETRIS_W + 3];
-            bot[0] = '+';
-            for (int x = 0; x < TETRIS_W; x++) bot[x + 1] = '-';
-            bot[TETRIS_W + 1] = '+';
-            bot[TETRIS_W + 2] = '\0';
-            print_line(bot);
-        }
-
-        /* Wait and collect input */
-        uint32_t start = sys_time_ms();
-        int move = -1;
-        while (sys_time_ms() - start < tick_ms) {
-            watchdog_update();
-            int ch = getchar_timeout_us(0);
-            if (ch == PICO_ERROR_TIMEOUT) ch = kbd_getc();
-            if (ch == 'q' || ch == 0x03) goto tetris_end;
-            if (ch == 'a' || ch == 0xB6) move = 0; /* left */
-            else if (ch == 'd' || ch == 0xB7) move = 1; /* right */
-            else if (ch == 's' || ch == 0xB4) move = 2; /* down */
-            else if (ch == 'w' || ch == 0xB5 || ch == ' ') move = 3; /* rotate */
-            sleep_ms(20);
-        }
-
-        /* Apply move */
-        int npx = px, npy = py, nrot = rot;
-        if (move == 0) npx--;
-        else if (move == 1) npx++;
-        else if (move == 2) npy++;
-        else if (move == 3) nrot = (rot + 1) % 4;
-
-        /* Collision check for move */
-        bool ok = true;
-        uint16_t ns = _tetris_shapes[type][nrot % 4];
-        for (int r = 0; r < 4 && ok; r++)
-            for (int c = 0; c < 4 && ok; c++)
-                if (tetris_cell(ns, r, c)) {
-                    int ny = npy + r, nx = npx + c;
-                    if (nx < 0 || nx >= TETRIS_W || ny >= TETRIS_H) ok = false;
-                    else if (ny >= 0 && board[ny][nx]) ok = false;
+    uint8_t board[BH][BW]={0}, shown[BH][BW], display[BH][BW], bag[7];
+    memset(shown,255,sizeof shown);
+    int at=7, t=block_next(bag,&at), next=block_next(bag,&at);
+    int r=0, px=3, py=0;
+    unsigned score=0,lines=0;
+    bool paused=false, over=false, quit=false, dirty=true,hud=true;
+    uint32_t oldfg=lcd_get_fg(),oldbg=lcd_get_bg();
+    bool cursor=lcd_cursor_enabled(), cursor_block=lcd_cursor_is_block();
+    lcd_cursor_enable(false,false);
+    lcd_cls(0x101820);
+    lcd_draw_str(12,6,"HB TETRIS",0xE9C65A,0x101820);
+    lcd_draw_rect(11,29,132,262,0x607382);
+    block_label(166,192,"A D  move");
+    block_label(166,210,"W    rotate");
+    block_label(166,228,"S    down");
+    block_label(166,246,"SPACE drop");
+    block_label(166,264,"P pause Q quit");
+    uint32_t last=sys_time_ms();
+    while(!over && !quit) {
+        watchdog_update();
+        if(hud) { block_hud(score,lines,next); hud=false; }
+        if(dirty) {
+            memcpy(display,board,sizeof board);
+            for(int y=0;y<4;y++) for(int x=0;x<4;x++)
+                if(block_bit(t,r,y,x)) display[py+y][px+x]=(uint8_t)(t+1);
+            for(int y=0;y<BH;y++) for(int x=0;x<BW;x++)
+                if(display[y][x]!=shown[y][x]) {
+                    block_cell(12+x*BC,30+y*BC,BC,display[y][x]);
+                    shown[y][x]=display[y][x];
                 }
-        if (ok && move != 2) { px = npx; py = npy; rot = nrot; }
-        if (ok && move == 2) { py = npy; }
-
-        /* Gravity: try to fall */
-        ok = true;
-        shape = _tetris_shapes[type][rot % 4];
-        for (int r = 0; r < 4 && ok; r++)
-            for (int c = 0; c < 4 && ok; c++)
-                if (tetris_cell(shape, r, c)) {
-                    int ny = py + 1 + r, nx = px + c;
-                    if (ny >= TETRIS_H) ok = false;
-                    else if (ny >= 0 && board[ny][nx]) ok = false;
+            dirty=false;
+        }
+        int ch=getchar_timeout_us(0);
+        if(ch==PICO_ERROR_TIMEOUT) ch=kbd_getc();
+        if(ch=='q'||ch=='Q'||ch==27||ch==3) break;
+        if(ch=='p'||ch=='P') {
+            paused=!paused; last=sys_time_ms();
+            block_label(166,284,paused?"PAUSED ":"       ");
+        }
+        if(paused) { sleep_ms(15); continue; }
+        int dx=(ch=='a'||ch=='A'||ch==0xB6)?-1:(ch=='d'||ch=='D'||ch==0xB7)?1:0;
+        if(dx && block_fits(board,t,r,px+dx,py)) { px+=dx;dirty=true; }
+        if(ch=='w'||ch=='W'||ch==0xB5) {
+            int nr=(r+1)%4;
+            const int kicks[]={0,-1,1,-2,2};
+            for(unsigned i=0;i<sizeof kicks/sizeof kicks[0];i++)
+                if(block_fits(board,t,nr,px+kicks[i],py)) { px+=kicks[i];r=nr;dirty=true;break; }
+        }
+        uint32_t interval=lines/10>=14?100:800-50*(lines/10);
+        bool hard=ch==' ', soft=ch=='s'||ch=='S'||ch==0xB4;
+        if(hard||soft||sys_time_ms()-last>=interval) {
+            last=sys_time_ms();
+            if(hard) {
+                while(block_fits(board,t,r,px,py+1)) {py++;score+=2;}
+                hud=true;
+            }
+            if(!hard && block_fits(board,t,r,px,py+1)) {
+                py++;dirty=true;
+                if(soft) {score++;hud=true;}
+            } else {
+                for(int y=0;y<4;y++) for(int x=0;x<4;x++)
+                    if(block_bit(t,r,y,x)) board[py+y][px+x]=(uint8_t)(t+1);
+                unsigned cleared=0;
+                for(int y=BH-1;y>=0;y--) {
+                    bool full=true;
+                    for(int x=0;x<BW;x++) if(!board[y][x]) full=false;
+                    if(full) {memmove(board[1],board[0],(size_t)y*BW);memset(board[0],0,BW);cleared++;y++;}
                 }
+                const unsigned points[]={0,100,300,500,800};
+                score+=points[cleared]*(1+lines/10); lines+=cleared;
+                t=next;next=block_next(bag,&at);r=0;px=3;py=0;
+                over=!block_fits(board,t,r,px,py);
+                dirty=true;hud=true;
+            }
+        }
+        sleep_ms(10);
+    }
+    if(over) {
+        block_label(166,284,"GAME OVER");
+        block_label(166,300,"Press any key");
+        (void)sys_getchar();
+    }
+    lcd_set_fg(oldfg);lcd_set_bg(oldbg);sys_clear();
+    lcd_cursor_enable(cursor,cursor_block);
+    char msg[64]; snprintf(msg,sizeof msg,"HB Tetris: score %u, lines %u",score,lines);
+    print_line(msg);
+}
 
-        if (ok) {
-            py++;
-        } else {
-            /* Lock piece */
-            for (int r = 0; r < 4; r++)
-                for (int c = 0; c < 4; c++)
-                    if (tetris_cell(shape, r, c) && py + r >= 0 &&
-                        py + r < TETRIS_H && px + c >= 0 && px + c < TETRIS_W)
-                        board[py + r][px + c] = (uint8_t)(type + 1);
-
-            /* Clear lines */
-            for (int y = TETRIS_H - 1; y >= 0; y--) {
-                bool full = true;
-                for (int x = 0; x < TETRIS_W; x++)
-                    if (!board[y][x]) { full = false; break; }
-                if (full) {
-                    memmove(board[1], board[0], (size_t)y * TETRIS_W);
-                    memset(board[0], 0, TETRIS_W);
-                    score += 10;
-                    y++; /* recheck same row */
+/* HB Galaga: original fixed-screen arcade shooter, no external assets. */
+#define GX 8
+#define GY 34
+#define GW 304
+#define GH 268
+#define GN 24
+typedef struct { int x,y; bool live; } hb_shot_t;
+static const uint8_t alien_art[3][8]={
+    {0x24,0x18,0x7E,0xDB,0xFF,0xBD,0x24,0x42},
+    {0x18,0x3C,0x7E,0xDB,0xFF,0x66,0xA5,0x42},
+    {0x3C,0x7E,0xDB,0xFF,0x7E,0x24,0x66,0x81}
+};
+static const uint8_t ship_art[8]={0x18,0x18,0x3C,0x3C,0x7E,0xFF,0xDB,0x99};
+static void gal_sprite(int x,int y,const uint8_t art[8],uint32_t color) {
+    for(int r=0;r<8;r++) for(int c=0;c<8;c++)
+        if(art[r]&(0x80u>>c)) lcd_fill_rect((uint16_t)(x+c*2),(uint16_t)(y+r*2),2,2,color);
+}
+static void gal_clear(int x,int y,int w,int h) {
+    lcd_fill_rect((uint16_t)x,(uint16_t)y,(uint16_t)w,(uint16_t)h,0x08111F);
+}
+static void gal_hud(unsigned score,unsigned wave,unsigned lives) {
+    char s[40]; snprintf(s,sizeof s,"SCORE %06u  W%02u  SHIPS %u",score,wave,lives);
+    lcd_fill_rect(8,18,304,16,0x08111F);
+    lcd_draw_str(8,18,s,0xD9E9F5,0x08111F);
+}
+void app_galaga(const char *arg) {
+    (void)arg;
+    bool alive[GN]; hb_shot_t shots[4]={{0}}, enemy={0};
+    int ship=152, oldship=-1, fx=32,fy=48,oldfx=-1,oldfy=-1,dir=1;
+    int dive=-1, dx=0,dy=0,old_dx=-1,old_dy=-1;
+    unsigned score=0,wave=1,lives=3,remaining=GN;
+    bool quit=false,paused=false;
+    uint32_t fg=lcd_get_fg(),bg=lcd_get_bg();
+    bool cursor=lcd_cursor_enabled(),cb=lcd_cursor_is_block();
+    lcd_cursor_enable(false,false);lcd_cls(0x08111F);
+    lcd_draw_str(8,0,"HB GALAGA",0xF6CA63,0x08111F);
+    lcd_draw_str(136,0,"HONEY BADGER",0x7BCFE9,0x08111F);
+    lcd_draw_rect(7,33,306,270,0x344E69);
+    lcd_draw_str(8,304,"A/D MOVE  SPACE FIRE  P PAUSE  Q QUIT",0xB1C4D9,0x08111F);
+    memset(alive,1,sizeof alive);
+    gal_hud(score,wave,lives);
+    uint32_t last=sys_time_ms(), formation=last, attack=last, fire=last;
+    while(!quit && lives) {
+        watchdog_update();
+        int ch=getchar_timeout_us(0); if(ch==PICO_ERROR_TIMEOUT) ch=kbd_getc();
+        if(ch=='q'||ch=='Q'||ch==27||ch==3) break;
+        if(ch=='p'||ch=='P') {
+            paused=!paused;
+            lcd_draw_str(128,174,paused?"PAUSED":"      ",0xF6CA63,0x08111F);
+            if(!paused) { oldfx=-1;oldship=-1; formation=attack=last=sys_time_ms(); }
+        }
+        if(paused) {sleep_ms(15);continue;}
+        if(ch=='a'||ch=='A'||ch==0xB6) ship-=8;
+        if(ch=='d'||ch=='D'||ch==0xB7) ship+=8;
+        if(ship<GX) ship=GX;
+        if(ship>GX+GW-16) ship=GX+GW-16;
+        uint32_t now=sys_time_ms();
+        if(ch==' ' && now-fire>=100) {
+            for(int i=0;i<4;i++) if(!shots[i].live) {
+                shots[i]=(hb_shot_t){ship+7,278,true};fire=now;break;
+            }
+        }
+        if(now-last<45) {sleep_ms(5);continue;}
+        last=now;
+        /* Erase previous dynamic objects first, then redraw current objects. */
+        if(oldship>=0) gal_clear(oldship,280,16,16);
+        if(oldfx>=0) for(int i=0;i<GN;i++)
+            gal_clear(oldfx+(i%8)*30,oldfy+(i/8)*25,16,16);
+        if(old_dx>=0) gal_clear(old_dx,old_dy,16,16);
+        for(int i=0;i<4;i++) if(shots[i].live) gal_clear(shots[i].x,shots[i].y,2,7);
+        if(enemy.live) gal_clear(enemy.x,enemy.y,3,7);
+        uint32_t speed=wave>=8?90:250-20*wave;
+        if(now-formation>=speed) {
+            formation=now;fx+=dir*5;
+            if(fx<16||fx>76) {fx-=dir*5;dir=-dir;}
+        }
+        if(dive<0 && now-attack>=1600) {
+            attack=now;
+            for(int n=0;n<GN;n++) {
+                int i=(int)(games_rand_u32()%GN);
+                if(alive[i]) {dive=i;dx=fx+(i%8)*30;dy=fy+(i/8)*25;break;}
+            }
+        }
+        if(dive>=0) {
+            dy+=3; dx+=(ship>dx?1:ship<dx?-1:0);
+            if(dy>=280) {
+                if(dx<ship+16&&dx+16>ship) {lives--;gal_hud(score,wave,lives);}
+                dive=-1;
+            }
+        }
+        if(!enemy.live && now-attack>350 && now%11<3) {
+            for(int i=GN-1;i>=0;i--) if(alive[i]&&i!=dive) {
+                enemy=(hb_shot_t){fx+(i%8)*30+7,fy+(i/8)*25+16,true};break;
+            }
+        }
+        if(enemy.live) {
+            enemy.y+=4;
+            if(enemy.y>=280&&enemy.y<296&&enemy.x>=ship&&enemy.x<ship+16) {
+                enemy.live=false;if(lives) lives--;gal_hud(score,wave,lives);
+            } else if(enemy.y>294) enemy.live=false;
+        }
+        for(int j=0;j<4;j++) if(shots[j].live) {
+            shots[j].y-=7;
+            if(shots[j].y<GY) {shots[j].live=false;continue;}
+            for(int i=0;i<GN;i++) if(alive[i]) {
+                int ax=i==dive?dx:fx+(i%8)*30, ay=i==dive?dy:fy+(i/8)*25;
+                if(shots[j].x>=ax&&shots[j].x<ax+16&&shots[j].y<ay+16&&shots[j].y+7>=ay) {
+                    alive[i]=false;shots[j].live=false;remaining--;
+                    score+=(i==dive?150:50+(2-i/8)*25);
+                    if(i==dive) dive=-1;
+                    gal_hud(score,wave,lives);break;
                 }
             }
-
-            /* New piece */
-            type = (int)(games_rand_u32() % TETRIS_TYPES);
-            rot = 0; px = 3; py = 0;
-
-            /* Check game over */
-            shape = _tetris_shapes[type][0];
-            for (int r = 0; r < 4; r++)
-                for (int c = 0; c < 4; c++)
-                    if (tetris_cell(shape, r, c) && py + r >= 0 && board[py + r][px + c])
-                        game_over = true;
-
-            /* Speed up */
-            if (tick_ms > 100 && score % 50 == 0) tick_ms -= 30;
         }
+        if(!remaining) {
+            wave++;remaining=GN;memset(alive,1,sizeof alive);dive=-1;
+            fx=32;dir=1;gal_hud(score,wave,lives);
+        }
+        for(int i=0;i<GN;i++) if(alive[i]&&i!=dive)
+            gal_sprite(fx+(i%8)*30,fy+(i/8)*25,alien_art[i/8],
+                       i/8==0?0xF4C35B:i/8==1?0xE97597:0x62CDE5);
+        if(dive>=0) gal_sprite(dx,dy,alien_art[dive/8],0xF18D54);
+        for(int i=0;i<4;i++) if(shots[i].live)
+            lcd_fill_rect((uint16_t)shots[i].x,(uint16_t)shots[i].y,2,7,0xF7F2AD);
+        if(enemy.live) lcd_fill_rect((uint16_t)enemy.x,(uint16_t)enemy.y,3,7,0xFF785B);
+        gal_sprite(ship,280,ship_art,0xA8E5EF);
+        oldship=ship;oldfx=fx;oldfy=fy;old_dx=dive>=0?dx:-1;old_dy=dy;
     }
-
-tetris_end:
-    {
-        char msg[48];
-        snprintf(msg, sizeof msg, "Game Over! Score: %d", score);
-        print_line(msg);
+    if(!lives) {
+        lcd_draw_str(104,160,"GAME OVER",0xF6CA63,0x08111F);
+        lcd_draw_str(104,180,"Press any key",0xD9E9F5,0x08111F);
+        (void)sys_getchar();
     }
-    print_line("Press any key...");
-    (void)sys_getchar();
-    sys_clear();
+    lcd_set_fg(fg);lcd_set_bg(bg);sys_clear();lcd_cursor_enable(cursor,cb);
+    char msg[64];snprintf(msg,sizeof msg,"HB Galaga: score %u, wave %u",score,wave);print_line(msg);
 }

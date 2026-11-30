@@ -126,12 +126,12 @@ static uint32_t _read_u32(const uint8_t *p) {
 
 static bool _read_header_name(const char *filename, char *out, size_t capacity) {
     fat_file_t file;
-    if (fat_open(filename, &file) != FAT_OK || file.size < MAPP_HEADER_SIZE) return false;
+    if (fat_open(filename, &file) != FAT_OK || file.size < MAPP_HEADER_SIZE_V1) return false;
 
-    uint8_t header[MAPP_HEADER_SIZE];
+    uint8_t header[MAPP_HEADER_SIZE_V1];
     if (!_read_exact(&file, header, sizeof header)) return false;
     if (memcmp(header, "MAPP", 4) != 0 ||
-        _read_u16(header + 4) != MAPP_FORMAT_VERSION) return false;
+        !mapp_image_format_supported(_read_u16(header + 4))) return false;
     const char *name = (const char *)(header + 28);
     size_t name_len = 0;
     while (name_len < 32 && name[name_len]) name_len++;
@@ -665,20 +665,57 @@ static bool _bytecode_run(const uint8_t *code, uint32_t length) {
     return true;
 }
 
-static bool _load_mapp(const char *path) {
-    uint8_t *arena = malloc(MAPP_ARENA_SIZE);
-    if (!arena) return false;
+static const char *_mapp_status_message(mapp_image_status_t status) {
+    switch (status) {
+    case MAPP_IMAGE_OK: return "ok";
+    case MAPP_IMAGE_BAD_MAGIC: return "not a .mapp file";
+    case MAPP_IMAGE_BAD_VERSION: return "unsupported file format version";
+    case MAPP_IMAGE_BAD_LAYOUT: return "corrupt or truncated header";
+    case MAPP_IMAGE_BAD_ABI: return "unsupported ABI version";
+    case MAPP_IMAGE_BAD_FIRMWARE: return "firmware version is out of range";
+    case MAPP_IMAGE_BAD_ARCH: return "built for another processor";
+    case MAPP_IMAGE_BAD_CAPABILITIES: return "missing required capability";
+    case MAPP_IMAGE_BAD_MEMORY: return "needs more memory than this board has";
+    }
+    return "invalid .mapp file";
+}
 
-    bool ok = false;
+static mapp_image_status_t _load_mapp(const char *path) {
+    uint8_t *arena = malloc(MAPP_ARENA_SIZE);
+    if (!arena) return MAPP_IMAGE_BAD_MEMORY;
+
+    mapp_image_status_t status = MAPP_IMAGE_BAD_LAYOUT;
     fat_file_t file;
-    if (fat_open(path, &file) != FAT_OK || file.size < MAPP_HEADER_SIZE) goto done;
+    if (fat_open(path, &file) != FAT_OK || file.size < MAPP_HEADER_SIZE_V1) goto done;
+
+    /* Read the v1 prefix first so a legacy file smaller than the full v2
+       header (e.g. a tiny bytecode image) still parses. A v2 header appends
+       the contract fields to the same 60-byte prefix. */
     uint8_t raw_header[MAPP_HEADER_SIZE];
-    if (!_read_exact(&file, raw_header, sizeof raw_header)) goto done;
+    if (!_read_exact(&file, raw_header, MAPP_HEADER_SIZE_V1)) goto done;
+    if (memcmp(raw_header, "MAPP", 4) != 0) goto done;
+    uint16_t format_version = _read_u16(raw_header + 4);
+    if (!mapp_image_format_supported(format_version)) {
+        status = MAPP_IMAGE_BAD_VERSION;
+        goto done;
+    }
+    if (format_version >= 2 &&
+        !_read_exact(&file, raw_header + MAPP_HEADER_SIZE_V1,
+                     MAPP_HEADER_SIZE - MAPP_HEADER_SIZE_V1))
+        goto done;
 
     mapp_image_header_t image;
     mapp_image_parse_header(&image, raw_header);
     image.file_size = file.size;
-    if (mapp_image_validate(&image) != MAPP_IMAGE_OK) goto done;
+
+    mapp_loader_info_t info = {
+        .firmware_version = MAPP_VERSION_PACK(MAPP_FW_MAJOR, MAPP_FW_MINOR, MAPP_FW_PATCH),
+        .capabilities = _capabilities(),
+        .arena_bytes = MAPP_ARENA_SIZE,
+        .target_arch = MAPP_ARCH_THUMB,
+    };
+    status = mapp_image_validate(&image, &info);
+    if (status != MAPP_IMAGE_OK) goto done;
 
     uint16_t kind = image.kind;
     uint32_t image_size = image.image_size;
@@ -695,7 +732,8 @@ static bool _load_mapp(const char *path) {
     memset(arena + image_size, 0, bss_size);
 
     if (kind == MAPP_KIND_BYTECODE) {
-        ok = _bytecode_run(arena + entry_offset, image_size - entry_offset);
+        status = _bytecode_run(arena + entry_offset, image_size - entry_offset)
+                     ? MAPP_IMAGE_OK : MAPP_IMAGE_BAD_LAYOUT;
         goto done;
     }
 
@@ -709,11 +747,11 @@ static bool _load_mapp(const char *path) {
     char *argv[1];
     argv[0] = (char *)path;
     (void)entry(&_api, 1, argv);
-    ok = true;
+    status = MAPP_IMAGE_OK;
 
 done:
     free(arena);
-    return ok;
+    return status;
 }
 
 void mapp_launch(const mapp_app_t *app) {
@@ -729,7 +767,12 @@ void mapp_launch(const mapp_app_t *app) {
         memset(_file_slots, 0, sizeof _file_slots);
         _mapp_running = true;
         gfx_palette_reset();
-        if (!_load_mapp(path)) ui_error("app", "invalid or incompatible .mapp file");
+        mapp_image_status_t status = _load_mapp(path);
+        if (status != MAPP_IMAGE_OK) {
+            char message[48];
+            (void)snprintf(message, sizeof message, "%s", _mapp_status_message(status));
+            ui_error("app", message);
+        }
         for (uint32_t i = 0; i < MAPP_FILE_HANDLES; i++) {
             if (_file_slots[i].open) (void)_file_close((int32_t)i);
         }

@@ -37,6 +37,12 @@ jobs:
       - name: Build all targets
         run: make all-targets
 
+      - name: Enforce flash and RAM budgets
+        run: make size-gate
+
+      - name: Run release quality gates
+        run: make quality-check
+
       - name: Build SD card starter pack
         run: make starter-pack
 
@@ -58,7 +64,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: Mellivora OS ${{ github.ref_name }}
-          draft: false
+          draft: true
           prerelease: false
           generate_release_notes: true
           files: |

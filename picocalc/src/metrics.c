@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <unistd.h>
+#include <string.h>
 
 #include "core1.h"
 #include "kbd.h"
@@ -92,6 +93,7 @@ static void _battery_history_snapshot(runtime_metrics_t *out) {
 
 void metrics_snapshot(runtime_metrics_t *out) {
     if (!out) return;
+    memset(out, 0, sizeof *out);
     uint32_t now = to_ms_since_boot(get_absolute_time());
     core1_metrics_get_load(&out->core0_load_percent, &out->core1_load_percent);
     _heap_snapshot(out);

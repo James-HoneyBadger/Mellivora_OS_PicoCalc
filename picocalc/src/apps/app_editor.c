@@ -133,23 +133,52 @@ static bool editor_insert_line(editor_state_t *ed, int pos, const char *text) {
 }
 
 static bool editor_save(editor_state_t *ed) {
-    if (fat_create(ed->path, NULL, 0) != FAT_OK) {
-        ui_error("edit", "save failed");
+    /* Serialise the buffer and write it atomically. fat_create() refuses to
+       overwrite an existing file, and appending directly after truncation
+       would destroy the previous file if a later write failed, so build the
+       whole document in one buffer and let fat_write_atomic() replace the
+       destination only after the temporary copy is complete. */
+    size_t total = 0;
+    for (int i = 0; i < ed->line_count; i++) {
+        total += strlen(ed->lines[i]);
+        if (i + 1 < ed->line_count) total += 1; /* newline separator */
+    }
+
+    uint8_t *buf = (uint8_t *)malloc(total + 1);
+    if (!buf) {
+        ui_error("edit", "out of memory while saving");
         return false;
     }
 
+    size_t off = 0;
     for (int i = 0; i < ed->line_count; i++) {
         size_t len = strlen(ed->lines[i]);
-        if (len > 0 &&
-            fat_append(ed->path, (const uint8_t *)ed->lines[i], (uint32_t)len) != FAT_OK) {
+        /* Defensive: the write loop must mirror the size pass exactly. */
+        if (off + len > total) {
+            free(buf);
             ui_error("edit", "save failed");
             return false;
         }
-        if (i + 1 < ed->line_count &&
-            fat_append(ed->path, (const uint8_t *)"\n", 1) != FAT_OK) {
-            ui_error("edit", "save failed");
-            return false;
+        if (len > 0) {
+            memcpy(buf + off, ed->lines[i], len);
+            off += len;
         }
+        if (i + 1 < ed->line_count) {
+            if (off >= total) {
+                free(buf);
+                ui_error("edit", "save failed");
+                return false;
+            }
+            buf[off++] = '\n';
+        }
+    }
+
+    int rc = sys_fwrite(ed->path, buf, (uint32_t)total);
+    free(buf);
+
+    if (rc < 0) {
+        ui_error("edit", "save failed");
+        return false;
     }
 
     ed->dirty = false;

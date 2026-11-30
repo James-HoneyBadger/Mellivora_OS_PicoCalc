@@ -8,6 +8,19 @@
 #include "test_util.h"
 
 void test_textutil(void) {
+    char row[39];
+    text_dir_row(row, 38, "README.TXT", "128 B");
+    CHECK_EQ(strlen(row), 38);
+    CHECK_STR_EQ(row + 33, "128 B");
+    CHECK(!strncmp(row, "README.TXT", 10));
+    text_dir_row(row, 38, "An extremely long filename with spaces.txt", "2.4 KB");
+    CHECK_EQ(strlen(row), 38);
+    CHECK(strstr(row, "...") != NULL);
+    CHECK(strstr(row, ".txt") != NULL);
+    CHECK(strchr(row, '\n') == NULL);
+    text_dir_row(row, 38, "PROGRAMS", "<DIR>");
+    CHECK_STR_EQ(row + 33, "<DIR>");
+
     char out[64];
 
     CHECK_EQ(charset_expand("a-c", out, sizeof out), 3);

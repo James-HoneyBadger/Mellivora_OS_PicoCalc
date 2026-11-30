@@ -1,16 +1,18 @@
 CC = arm-none-eabi-gcc
 PYTHON ?= python3
 # `make` builds every sample; `make APP=plasma` builds just one.
-APPS ?= hello plasma
+APPS ?= hello plasma abi_layout_probe abi_cap_probe abi_import_probe
 APP ?= $(firstword $(APPS))
 # Set APP_SRC to build a .c file from outside this directory (the Hub app
 # template does this), in which case only $(APP) is built.
 APP_SRC ?=
-APP_NAME ?= $(APP)
+# Set APP_NAME to override the packed launcher title (defaults to the
+# source stem, e.g. "plasma" for plasma.c).
+APP_NAME ?=
 BUILD_DIR ?= build
 APP_CFLAGS ?=
 
-INCLUDES := -I../../picocalc/src
+INCLUDES := -I../../picocalc/src -I.
 CFLAGS := -std=c11 -Os -mcpu=cortex-m0plus -mthumb -mfloat-abi=soft \
 	-ffreestanding -fno-builtin -fno-common -fno-pic -fno-unwind-tables \
 	-fno-asynchronous-unwind-tables -Wall -Wextra -Werror $(APP_CFLAGS)

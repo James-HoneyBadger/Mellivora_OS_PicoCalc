@@ -324,6 +324,10 @@ sd_result_t sd_read_block(uint32_t lba, uint8_t *buf) {
 }
 
 sd_result_t sd_write_block(uint32_t lba, const uint8_t *buf) {
+#ifdef MELLIVORA_SD_READ_ONLY
+    (void)lba; (void)buf;
+    return SD_ERROR;
+#endif
     if (!_inited) {
         sd_result_t init_r = sd_init();
         if (init_r != SD_OK) return init_r;
@@ -338,8 +342,9 @@ sd_result_t sd_write_block(uint32_t lba, const uint8_t *buf) {
     _spi_xchg(0xFF); /* preamble */
     _spi_xchg(DATA_START_TOKEN);
     for (int i = 0; i < SD_BLOCK_SIZE; i++) _spi_xchg(buf[i]);
-    _spi_xchg(0xFF); /* dummy CRC */
-    _spi_xchg(0xFF);
+    uint16_t crc = _crc16(buf, SD_BLOCK_SIZE);
+    _spi_xchg((uint8_t)(crc >> 8));
+    _spi_xchg((uint8_t)crc);
 
     uint8_t resp = _spi_xchg(0xFF) & 0x1F;
     if (resp != DATA_ACCEPT_TOKEN) { _deselect(); return SD_ERROR; }

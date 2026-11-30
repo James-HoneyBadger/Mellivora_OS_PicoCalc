@@ -54,6 +54,12 @@ void test_json(void) {
     CHECK(root != NULL);
     CHECK(json_number(root) == 150.0);
 
+    /* A number too large to be represented as an integer falls back instead
+       of invoking undefined behaviour in the floating-to-integer cast. */
+    root = parse("{\"size\": 1e999}");
+    CHECK(root != NULL);
+    CHECK_EQ(json_int_or(json_get(root, "size"), -1), -1);
+
     /* Whitespace is insignificant between tokens. */
     root = parse("  {\n\t\"a\" : [ 1 , 2 ]\n}  ");
     CHECK(root != NULL);

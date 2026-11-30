@@ -83,6 +83,78 @@ static const char *lookup_value(shell_var_lookup_fn lookup, void *ctx, const cha
     return lookup ? lookup(ctx, name) : NULL;
 }
 
+/*
+ * Expand only $NAME, ${NAME}, and $? in place. This is the non-recursive
+ * part of shell_expand_vars: it deliberately does not handle $((ARITHMETIC))
+ * so that nested arithmetic expansion cannot recurse. The work buffer is
+ * static because this helper never calls itself and the shell runs on one
+ * core, so no stack is consumed for the expansion buffer.
+ */
+static void shell_expand_simple(char *line, size_t line_sz, shell_var_lookup_fn lookup, void *ctx,
+                                int last_exit) {
+    static char out[SHELL_EXPAND_MAX];
+    size_t oi = 0;
+    bool in_squote = false;
+
+    if (line_sz > sizeof out) line_sz = sizeof out;
+
+    for (size_t i = 0; line[i] && oi + 1 < sizeof out; i++) {
+        char c = line[i];
+        if (c == '\'') {
+            in_squote = !in_squote;
+            out[oi++] = c;
+            continue;
+        }
+        if (in_squote || c != '$') {
+            out[oi++] = c;
+            continue;
+        }
+
+        /* $NAME or ${NAME} */
+        size_t j = i + 1;
+        bool braced = false;
+        if (line[j] == '{') {
+            braced = true;
+            j++;
+        }
+
+        char name[SHELL_NAME_MAX];
+        size_t ni = 0;
+        /* Special single-char tokens: $? */
+        if (!braced && line[j] == '?') {
+            name[0] = '?';
+            name[1] = '\0';
+            ni = 1;
+            j++;
+        } else {
+            while (line[j] && ni + 1 < sizeof name) {
+                char nc = line[j];
+                if (braced ? (nc == '}') : !(isalnum((unsigned char)nc) || nc == '_')) break;
+                name[ni++] = nc;
+                j++;
+            }
+        }
+        name[ni] = '\0';
+        if (braced && line[j] == '}') j++;
+        if (ni == 0) {
+            out[oi++] = c; /* lone $ */
+            continue;
+        }
+
+        char status_buf[8];
+        const char *val = lookup_value(lookup, ctx, name, last_exit, status_buf);
+        if (val) {
+            size_t vl = strlen(val);
+            if (oi + vl >= sizeof out) vl = sizeof out - 1 - oi;
+            memcpy(out + oi, val, vl);
+            oi += vl;
+        }
+        i = j - 1;
+    }
+    out[oi] = '\0';
+    copy_cstr(line, line_sz, out);
+}
+
 void shell_expand_vars(char *line, size_t line_sz, shell_var_lookup_fn lookup, void *ctx,
                        int last_exit) {
     char out[SHELL_EXPAND_MAX];
@@ -99,7 +171,9 @@ void shell_expand_vars(char *line, size_t line_sz, shell_var_lookup_fn lookup, v
             continue;
         }
 
-        /* $((ARITHMETIC)) — evaluate with the same variable lookup. */
+        /* $((ARITHMETIC)) — expand variables, then evaluate. Variable
+           expansion is done by the non-recursive helper so a crafted line
+           full of nested $((...)) cannot exhaust the stack. */
         if (!in_squote && c == '$' && line[i + 1] == '(' && line[i + 2] == '(') {
             size_t j = i + 3;
             int depth = 0;
@@ -124,7 +198,7 @@ void shell_expand_vars(char *line, size_t line_sz, shell_var_lookup_fn lookup, v
             if (elen >= sizeof expr) elen = sizeof expr - 1;
             memcpy(expr, line + i + 3, elen);
             expr[elen] = '\0';
-            shell_expand_vars(expr, sizeof expr, lookup, ctx, last_exit);
+            shell_expand_simple(expr, sizeof expr, lookup, ctx, last_exit);
 
             arith_ctx_t ac = {lookup, ctx};
             bool ok = false;

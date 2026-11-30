@@ -258,7 +258,15 @@ let an app discover what the running loader implements, and
 `mapp.h` pin the v1 prefix so a future edit cannot silently move a field
 an older binary still reads.
 
-Version 2 added the graphics layer, and version 3 the polyphonic audio:
+Version 2 added the graphics layer and version 3 the polyphonic audio. The
+full contract — container layout, calling convention, capability negotiation,
+validation, and ownership — is normative in [ABI.md](ABI.md). The `.mapp`
+header is now a 128-byte v2 layout (the first 60 bytes are byte-identical to
+the legacy v1 header): it carries the required ABI version, firmware version
+range, target architecture, required capabilities, arena bounds, and reserved
+words. The loader accepts both v1 and v2 headers, validates every
+size/offset with 64-bit arithmetic, and rejects incompatible images with a
+specific diagnostic before execution.
 
 - `core/gfx.c` implements indexed 8-bit surfaces with a 256-entry palette,
   clipped primitives, masked sprite blits, glyph drawing, and dirty-rectangle

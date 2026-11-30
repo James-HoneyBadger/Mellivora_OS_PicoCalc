@@ -129,6 +129,7 @@ void app_tasks_export(const char *arg);
 void app_tee(const char *arg);
 void app_terminal(const char *arg);
 void app_tetris(const char *arg);
+void app_galaga(const char *arg);
 void app_theme(const char *arg);
 void app_tinyc(const char *arg);
 void app_todo(const char *arg);

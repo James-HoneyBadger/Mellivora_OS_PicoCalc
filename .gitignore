@@ -45,3 +45,9 @@ __pycache__/
 *~
 *.swp
 .vscode/
+
+# Local hardware diagnostic builds
+picocalc/build-hwdiag*/
+
+# HB Link local Python environment
+tools/hb-link/.venv/
