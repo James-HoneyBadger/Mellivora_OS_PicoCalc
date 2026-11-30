@@ -4,6 +4,35 @@ All notable changes to **Mellivora OS for PicoCalc** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.0] - 2026-11-30
+
+### Security
+
+- **Public trust model** — `SECURITY.md` now states the real trust
+  boundaries: native `.mapp` modules run with firmware privileges (loader
+  validation is defense-in-depth, not a sandbox), the launcher and
+  `mpkg install` run them, interpreted languages are not isolation
+  boundaries, `mpkg` is integrity-checked rather than signed, and
+  serial/network input is untrusted. No isolation claims are made.
+
+### Fixed
+
+- **`mpkg` transaction safety** — a failed or interrupted upgrade no longer
+  deletes the previous working package (downloads to a staged `.tmp` file,
+  verifies size and SHA-256, then swaps); the declared size is mandatory and
+  capped at 1 MiB; duplicate index names are rejected; and install-state
+  paths outside `/apps`, `/themes`, or `/bin` are ignored.
+
+### Changed
+
+- **Resource reporting** — the size gate now also reports each target's
+  link-time heap budget, so a BSS increase that silently shrinks the heap is
+  visible.
+- **CI** — the build and quality workflows now declare minimal
+  `contents: read` permissions.
+- **Tests** — added deterministic fuzz coverage (ASan/UBSan) for the MAPP
+  header/relocation parsers, the LFN decoder, and the package index parser.
+
 ## [2.8.1] - 2026-11-30
 
 ### Fixed

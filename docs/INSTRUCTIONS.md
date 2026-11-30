@@ -11,9 +11,9 @@ PicoCalc:
 
 | Board | Firmware target | Stable release image |
 | --- | --- | --- |
-| Raspberry Pi Pico (RP2040) | `picocalc` | [v2.8.1 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.8.1/mellivora_v2.8.1_pico.uf2) |
-| Raspberry Pi Pico 2 (RP2350) | `pico2` | [v2.8.1 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.8.1/mellivora_v2.8.1_pico2.uf2) |
-| Raspberry Pi Pico 2 W (RP2350, Wi-Fi) | `pico2w` | [v2.8.1 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.8.1/mellivora_v2.8.1_pico2w.uf2) |
+| Raspberry Pi Pico (RP2040) | `picocalc` | [v2.9.0 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.0/mellivora_v2.9.0_pico.uf2) |
+| Raspberry Pi Pico 2 (RP2350) | `pico2` | [v2.9.0 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.0/mellivora_v2.9.0_pico2.uf2) |
+| Raspberry Pi Pico 2 W (RP2350, Wi-Fi) | `pico2w` | [v2.9.0 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.0/mellivora_v2.9.0_pico2w.uf2) |
 
 Verify the linked release images against its SHA256SUMS before flashing.
 
