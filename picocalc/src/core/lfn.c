@@ -81,6 +81,41 @@ bool lfn_add_entry(lfn_builder_t *b, const uint8_t raw[32]) {
     return true;
 }
 
+uint8_t lfn_slot_count(const char *long_name) {
+    size_t len = long_name ? strlen(long_name) : 0;
+    if (len == 0) return 0;
+    size_t slots = (len + 12) / 13;
+    if (slots > LFN_MAX_SLOTS) slots = LFN_MAX_SLOTS;
+    return (uint8_t)slots;
+}
+
+void lfn_encode_slot(uint8_t raw[32], const char *long_name, uint8_t seq, uint8_t max_seq,
+                     uint8_t checksum) {
+    static const uint8_t offsets[13] = {1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30};
+    size_t len = long_name ? strlen(long_name) : 0;
+    int base = (int)(seq - 1) * 13;
+
+    memset(raw, 0xFF, 32);
+    raw[0] = (uint8_t)(seq | (seq == max_seq ? 0x40 : 0));
+    raw[11] = 0x0F; /* LFN attribute */
+    raw[12] = 0x00; /* type: name */
+    raw[13] = checksum;
+    raw[26] = 0x00; /* first_cluster_lo must be zero for LFN entries */
+    raw[27] = 0x00;
+
+    for (int k = 0; k < 13; k++) {
+        int idx = base + k;
+        uint16_t unit;
+        if (idx < (int)len) unit = (uint16_t)(uint8_t)long_name[idx];
+        else if (idx == (int)len)
+            unit = 0x0000; /* terminator */
+        else
+            unit = 0xFFFF; /* padding */
+        raw[offsets[k]] = (uint8_t)(unit & 0xFF);
+        raw[offsets[k] + 1] = (uint8_t)(unit >> 8);
+    }
+}
+
 bool lfn_finish(const lfn_builder_t *b, const uint8_t short_name[11], char *out, size_t cap) {
     if (!b || !short_name || !out || cap == 0) return false;
     if (!b->active || !b->valid || b->max_seq == 0) return false;

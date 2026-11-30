@@ -124,8 +124,9 @@ browse
 ```
 
 Use it to move around the SD card, inspect files, and open content quickly.
-PC-created long file names are shown; the browser uses the 8.3 alias
-internally, so editing, viewing, and deleting work with either name.
+Long file names are shown and preserved; the browser works with either the
+long name or the generated 8.3 alias, so editing, viewing, and deleting
+work with either name.
 
 The lower pane previews the highlighted entry: a directory summary, or the
 first few lines of a text file with name and size. Only a small bounded
@@ -672,9 +673,9 @@ A practical device-first session often looks like this:
 - Utilities focus on compact embedded behavior rather than full desktop compatibility
 - Interactive language support is integer-oriented and intentionally small
 - Some commands do not yet support every flag found in larger Unix systems
-- Long file names created by a PC are readable, listed by `ls` and `browse`,
-  and usable in paths. Creating or renaming to a long name still stores an
-  8.3 alias.
+- Long file names are readable, listed by `ls` and `browse`, usable in
+  paths, and preserved when files are created, renamed, or replaced
+  on-device. A unique 8.3 alias is generated alongside each long name.
 - `edit` accepts files that fit its RAM buffer (8 KiB on RP2350, 4 KiB on
   RP2040) and lines up to 95 characters; larger files are refused rather
   than truncated

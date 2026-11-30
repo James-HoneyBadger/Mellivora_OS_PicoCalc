@@ -8,6 +8,10 @@
 
 hw_ops_t *g_hw = NULL;
 
+void watchdog_update(void) {
+    /* Host tests have no watchdog. */
+}
+
 static mock_hw_t *_mock = NULL;
 
 /* ---- GPIO ---- */

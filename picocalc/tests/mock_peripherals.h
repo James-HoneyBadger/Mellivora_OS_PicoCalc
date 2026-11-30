@@ -72,3 +72,7 @@ void mock_uart_feed(int index, const uint8_t *data, uint32_t len);
 void mock_cdc_feed(mock_hw_t *mock, const uint8_t *data, uint32_t len);
 uint32_t mock_cdc_take_tx(mock_hw_t *mock, uint8_t *out, uint32_t cap);
 void mock_i2c_add(mock_hw_t *mock, int bus, uint8_t addr);
+
+/* Host stub for hardware/watchdog.h, called by the FAT layer during long
+   sector scans. */
+void watchdog_update(void);

@@ -1,4 +1,5 @@
 #include "core/filehash.h"
+#include "core/lfn.h"
 #include "core/sha256.h"
 #include "fat.h"
 #include "sd.h"
@@ -72,6 +73,30 @@ static void capture_entry(const char *name, uint32_t size, bool is_dir, void *ct
     result->is_dir = is_dir;
 }
 
+typedef struct {
+    int count;
+    char short_name[16];
+    char long_name[LFN_MAX_CHARS + 1];
+    uint32_t size;
+    bool is_dir;
+} lfn_list_result_t;
+
+static void capture_entry_ex(const char *short_name, const char *long_name, uint32_t size,
+                             bool is_dir, void *ctx) {
+    lfn_list_result_t *result = ctx;
+    result->count++;
+    strncpy(result->short_name, short_name, sizeof result->short_name - 1);
+    result->short_name[sizeof result->short_name - 1] = '\0';
+    if (long_name) {
+        strncpy(result->long_name, long_name, sizeof result->long_name - 1);
+        result->long_name[sizeof result->long_name - 1] = '\0';
+    } else {
+        result->long_name[0] = '\0';
+    }
+    result->size = size;
+    result->is_dir = is_dir;
+}
+
 void test_fat(void) {
     uint8_t contents[900];
     const uint8_t extra[] = {0xA1, 0xB2, 0xC3, 0xD4};
@@ -132,6 +157,60 @@ void test_fat(void) {
     CHECK_EQ(file.size, sizeof replacement);
     CHECK_EQ(fat_read(&file, received, sizeof received), sizeof replacement);
     CHECK(memcmp(replacement, received, sizeof replacement) == 0);
+
+    /* A 4-character extension does not fit 8.3, so it must be written as a
+       VFAT long name plus an 8.3 alias. This is the on-device .mapp path. */
+    uint8_t app[340];
+    for (size_t i = 0; i < sizeof app; i++)
+        app[i] = (uint8_t)(i * 31 + 7);
+    CHECK_EQ(fat_create("/HELLO.MAPP", app, sizeof app), FAT_OK);
+    CHECK_EQ(fat_open("/HELLO.MAPP", &file), FAT_OK);
+    CHECK_EQ(file.size, sizeof app);
+    CHECK_EQ(fat_read(&file, received, sizeof app), sizeof app);
+    CHECK(memcmp(app, received, sizeof app) == 0);
+    /* The auto-generated 8.3 alias resolves too. */
+    CHECK_EQ(fat_open("/HELLO~1.MAP", &file), FAT_OK);
+
+    lfn_list_result_t lex = {0};
+    CHECK_EQ(fat_ls_ex("/", capture_entry_ex, &lex), FAT_OK);
+    CHECK_EQ(lex.count, 2);
+    CHECK_STR_EQ(lex.long_name, "HELLO.MAPP");
+
+    /* Atomic write with binary .mapp content (the original reported bug). */
+    uint8_t app2[400];
+    for (size_t i = 0; i < sizeof app2; i++)
+        app2[i] = (uint8_t)(i * 17 + 3);
+    CHECK_EQ(fat_write_atomic("/HELLO.MAPP", app2, sizeof app2), FAT_OK);
+    CHECK_EQ(fat_open("/HELLO.MAPP", &file), FAT_OK);
+    CHECK_EQ(file.size, sizeof app2);
+    CHECK_EQ(fat_read(&file, received, sizeof app2), sizeof app2);
+    CHECK(memcmp(app2, received, sizeof app2) == 0);
+
+    /* Append (YMODEM write path) to a long-name file. */
+    const uint8_t tail[] = {0xA1, 0xB2, 0xC3, 0xD4};
+    CHECK_EQ(fat_append("/HELLO.MAPP", tail, sizeof tail), FAT_OK);
+    CHECK_EQ(fat_open("/HELLO.MAPP", &file), FAT_OK);
+    CHECK_EQ(file.size, sizeof app2 + sizeof tail);
+
+    /* Rename a long-name file to another long name. */
+    CHECK_EQ(fat_rename("/HELLO.MAPP", "/RENAMED.MAPP"), FAT_OK);
+    CHECK_EQ(fat_open("/HELLO.MAPP", &file), FAT_ERR_NOTFOUND);
+    CHECK_EQ(fat_open("/RENAMED.MAPP", &file), FAT_OK);
+    CHECK_EQ(file.size, sizeof app2 + sizeof tail);
+
+    /* A name longer than 12 characters exercises multiple LFN slots. */
+    CHECK_EQ(fat_create("/ABI_LAYOUT_PROBE.MAPP", app, sizeof app), FAT_OK);
+    CHECK_EQ(fat_open("/ABI_LAYOUT_PROBE.MAPP", &file), FAT_OK);
+    CHECK_EQ(file.size, sizeof app);
+
+    /* Unlink must also remove the LFN slots, leaving no orphaned entries. */
+    CHECK_EQ(fat_unlink("/RENAMED.MAPP"), FAT_OK);
+    CHECK_EQ(fat_unlink("/ABI_LAYOUT_PROBE.MAPP"), FAT_OK);
+    listing = (list_result_t){0};
+    CHECK_EQ(fat_ls("/", capture_entry, &listing), FAT_OK);
+    CHECK_EQ(listing.count, 1); /* only HELLO.TXT remains */
+    CHECK_EQ(fat_open("/RENAMED.MAPP", &file), FAT_ERR_NOTFOUND);
+    CHECK_EQ(fat_open("/ABI_LAYOUT_PROBE.MAPP", &file), FAT_ERR_NOTFOUND);
 
     listing = (list_result_t){0};
     CHECK_EQ(fat_ls("/", capture_entry, &listing), FAT_OK);

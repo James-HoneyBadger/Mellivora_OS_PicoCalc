@@ -4,8 +4,8 @@
  * Supports:
  *   - MBR partition table (reads first partition, or sector 0 if no MBR)
  *   - FAT16 and FAT32 (detected from BPB)
- *   - 8.3 file names (upper-case, space-padded) for create/delete
- *   - read-only VFAT long-filename lookup and listing
+ *   - 8.3 file names (upper-case, space-padded)
+ *   - VFAT long-filename lookup, listing, creation, rename, and delete
  *   - Subdirectory traversal
  *   - Sequential file reading
  *   - File creation, overwrite, and append
@@ -14,7 +14,6 @@
  *   - SD block CRC16 validation
  *
  * NOT supported:
- *   - writing long file names (new files are stored as 8.3)
  *   - Multiple open files simultaneously
  */
 
@@ -27,6 +26,11 @@
 #include "sd.h"
 #include "core/fatname.h"
 #include "core/lfn.h"
+
+/* Fed during long sector scans so bit-banged SD I/O cannot trip the
+   firmware watchdog (provided by hardware/watchdog.h; stubbed in host
+   tests). */
+extern void watchdog_update(void);
 
 /* ------------------------------------------------------------------
  * On-disk structures (little-endian, packed)
@@ -156,13 +160,16 @@ static fat_result_t read_fat_sector(uint32_t lba, const uint8_t **out) {
 /* ------------------------------------------------------------------ */
 
 static fat_result_t read_sector(uint32_t lba) {
+    watchdog_update();
     for (int attempt = 0; attempt < 3; attempt++) {
         if (sd_read_block(lba, _sector_buf) == SD_OK) return FAT_OK;
+        watchdog_update();
     }
     return FAT_ERR_IO;
 }
 
 static fat_result_t write_sector(uint32_t lba) {
+    watchdog_update();
     if (sd_write_block(lba, _sector_buf) != SD_OK) return FAT_ERR_IO;
     return FAT_OK;
 }
@@ -810,7 +817,7 @@ static fat_result_t free_cluster_chain(uint32_t start) {
  * Returns FAT_OK and fills the parent directory outputs plus component[].
  */
 static fat_result_t resolve_parent(const char *path, uint32_t *parent_cluster,
-                                   bool *parent_is_root16, char component[13]) {
+                                   bool *parent_is_root16, char component[LFN_MAX_CHARS + 1]) {
     /* Find the last '/' */
     const char *last_slash = path;
     const char *p = path;
@@ -844,47 +851,220 @@ static fat_result_t resolve_parent(const char *path, uint32_t *parent_cluster,
     const char *comp = last_slash + 1;
     if (*comp == '\0') return FAT_ERR_NOTFOUND;
     size_t clen = strlen(comp);
-    if (clen >= 13) return FAT_ERR_NOTFOUND;
+    if (clen >= LFN_MAX_CHARS + 1) return FAT_ERR_NAMETOOLONG;
     memcpy(component, comp, clen + 1);
     return FAT_OK;
 }
 
 /*
- * Append a 32-byte directory entry to the given directory.
- * For FAT16 root the entry is written into the fixed root area.
- * For cluster-based dirs the last cluster is extended if needed.
+ * Convert a character to its valid 8.3 form. Characters outside the FAT 8.3
+ * set are replaced with '_'.
  */
-static fat_result_t append_dirent(uint32_t dir_cluster, bool is_root16, const dirent_t *entry) {
+static uint8_t sanitize_83(uint8_t c) {
+    uint8_t u = (uint8_t)toupper((int)c);
+    if ((u >= 'A' && u <= 'Z') || (u >= '0' && u <= '9')) return u;
+    switch (u) {
+    case '$':
+    case '%':
+    case '\'':
+    case '-':
+    case '_':
+    case '@':
+    case '~':
+    case '`':
+    case '!':
+    case '(':
+    case ')':
+    case '{':
+    case '}':
+    case '^':
+    case '#':
+    case '&':
+        return u;
+    default:
+        return '_';
+    }
+}
+
+/* True when a component can be stored directly as an 8.3 name (single dot,
+   at most 8 name / 3 extension characters, all from the valid 8.3 set). */
+static bool component_fits_83(const char *c) {
+    if (!component_is_83(c)) return false;
+    for (; *c; c++) {
+        if (*c == '.') continue;
+        if (sanitize_83((uint8_t)*c) != (uint8_t)toupper((unsigned char)*c)) return false;
+    }
+    return true;
+}
+
+/* Does any non-deleted directory entry already use this 8.3 name? The
+   excluded name (the entry being renamed) is ignored. */
+static bool short_name_exists(uint32_t dir_cluster, bool is_root16, const uint8_t name8[8],
+                              const uint8_t ext3[3], const uint8_t *exclude_name8,
+                              const uint8_t *exclude_ext3) {
+    bool excluded = exclude_name8 && exclude_ext3 && memcmp(name8, exclude_name8, 8) == 0 &&
+                    memcmp(ext3, exclude_ext3, 3) == 0;
+
     if (is_root16) {
-        /* Scan root dir for a free slot (0x00 or 0xE5) */
         uint32_t max_sectors = (_root_entries * 32 + 511) / 512;
         for (uint32_t s = 0; s < max_sectors; s++) {
-            fat_result_t r = read_sector(_root_lba + s);
-            if (r != FAT_OK) return r;
-            for (int i = 0; i < 512 / 32; i++) {
+            if (read_sector(_root_lba + s) != FAT_OK) return true; /* be conservative */
+            for (int i = 0; i < 16; i++) {
+                const dirent_t *de = (const dirent_t *)(_sector_buf + i * 32);
+                if (de->name[0] == 0x00) return false;
+                if (de->name[0] == 0xE5) continue;
+                if (de->attr == 0x0F) continue;
+                if (memcmp(de->name, name8, 8) == 0 && memcmp(de->ext, ext3, 3) == 0)
+                    if (!excluded) return true;
+            }
+        }
+        return false;
+    }
+
+    uint32_t cur = dir_cluster;
+    uint32_t steps = 0;
+    while (cur >= 2 && !is_eoc(cur)) {
+        if (++steps > _cluster_count + 2) return true;
+        uint32_t lba = cluster_lba(cur);
+        for (uint32_t s = 0; s < _spc; s++) {
+            if (read_sector(lba + s) != FAT_OK) return true;
+            for (int i = 0; i < 16; i++) {
+                const dirent_t *de = (const dirent_t *)(_sector_buf + i * 32);
+                if (de->name[0] == 0x00) return false;
+                if (de->name[0] == 0xE5) continue;
+                if (de->attr == 0x0F) continue;
+                if (memcmp(de->name, name8, 8) == 0 && memcmp(de->ext, ext3, 3) == 0)
+                    if (!excluded) return true;
+            }
+        }
+        cur = fat_entry(cur);
+    }
+    return false;
+}
+
+/*
+ * Produce the 8.3 name to store for `component`. When the component fits the
+ * 8.3 scheme it is used verbatim; otherwise a unique "BASIS~n" alias is
+ * generated and `*needs_lfn` is set so callers also write VFAT LFN entries.
+ */
+static fat_result_t make_short_alias(uint32_t dir_cluster, bool is_root16, const char *component,
+                                     uint8_t name8[8], uint8_t ext3[3],
+                                     const uint8_t *exclude_name8, const uint8_t *exclude_ext3,
+                                     bool *needs_lfn) {
+    if (component_fits_83(component)) {
+        (void)fat_make_83(component, name8, ext3);
+        *needs_lfn = false;
+        return FAT_OK;
+    }
+    *needs_lfn = true;
+
+    uint8_t base[6];
+    int bn = 0;
+    const char *p = component;
+    while (*p && *p != '.' && bn < 6)
+        base[bn++] = sanitize_83((uint8_t)*p++);
+    while (*p && *p != '.')
+        p++;
+    if (*p == '.') p++;
+    int ei = 0;
+    while (*p && ei < 3)
+        ext3[ei++] = sanitize_83((uint8_t)*p++);
+    while (ei < 3)
+        ext3[ei++] = ' ';
+    if (bn == 0) base[bn++] = 'F';
+
+    for (int n = 1; n <= 999; n++) {
+        int digits = n >= 100 ? 3 : n >= 10 ? 2 : 1;
+        int keep = 7 - digits; /* so the name is keep + '~' + digits == 8 */
+        if (keep > bn) keep = bn;
+        if (keep < 1) keep = 1;
+
+        memset(name8, ' ', 8);
+        int pos = 0;
+        for (int i = 0; i < keep; i++)
+            name8[pos++] = base[i];
+        name8[pos++] = '~';
+        char digits_buf[4];
+        int num = n;
+        for (int d = digits - 1; d >= 0; d--) {
+            digits_buf[d] = (char)('0' + (num % 10));
+            num /= 10;
+        }
+        for (int d = 0; d < digits; d++)
+            name8[pos++] = (uint8_t)digits_buf[d];
+
+        if (!short_name_exists(dir_cluster, is_root16, name8, ext3, exclude_name8, exclude_ext3))
+            return FAT_OK;
+    }
+    return FAT_ERR_NOSPC;
+}
+
+/* Write one 32-byte directory entry at (lba, index). */
+static fat_result_t write_entry_at(uint32_t lba, int idx, const uint8_t entry[32]) {
+    if (read_sector(lba) != FAT_OK) return FAT_ERR_IO;
+    memcpy(_sector_buf + idx * 32, entry, 32);
+    return write_sector(lba);
+}
+
+/* Mark one 32-byte directory entry at (lba, index) as deleted (0xE5). */
+static fat_result_t delete_entry_at(uint32_t lba, int idx) {
+    if (read_sector(lba) != FAT_OK) return FAT_ERR_IO;
+    _sector_buf[idx * 32] = 0xE5;
+    return write_sector(lba);
+}
+
+/*
+ * Find a run of `count` free (0x00 or 0xE5) consecutive directory slots.
+ * Returns the LBA and slot index of the first free slot, or FAT_ERR_NOSPC.
+ * A run never spans a cluster boundary; cluster-based directories extend to
+ * a fresh cluster when the existing chain has no room.
+ */
+static fat_result_t find_free_run(uint32_t dir_cluster, bool is_root16, int count,
+                                  uint32_t *out_lba, int *out_index) {
+    if (is_root16) {
+        uint32_t max_sectors = (_root_entries * 32 + 511) / 512;
+        int run = 0;
+        for (uint32_t s = 0; s < max_sectors; s++) {
+            if (read_sector(_root_lba + s) != FAT_OK) return FAT_ERR_IO;
+            for (int i = 0; i < 16; i++) {
                 uint8_t first = _sector_buf[i * 32];
                 if (first == 0x00 || first == 0xE5) {
-                    memcpy(_sector_buf + i * 32, entry, 32);
-                    return write_sector(_root_lba + s);
+                    if (run == 0) {
+                        *out_lba = _root_lba + s;
+                        *out_index = i;
+                    }
+                    if (++run >= count) return FAT_OK;
+                } else {
+                    run = 0;
                 }
             }
         }
         return FAT_ERR_NOSPC;
     }
 
-    /* Cluster-based directory */
     uint32_t cur = dir_cluster;
     uint32_t prev = 0;
     while (cur >= 2 && !is_eoc(cur)) {
         uint32_t lba = cluster_lba(cur);
+        int run = 0;
+        int run_start_sector = -1;
+        int run_start_index = -1;
         for (uint32_t s = 0; s < _spc; s++) {
-            fat_result_t r = read_sector(lba + s);
-            if (r != FAT_OK) return r;
-            for (int i = 0; i < 512 / 32; i++) {
+            if (read_sector(lba + s) != FAT_OK) return FAT_ERR_IO;
+            for (int i = 0; i < 16; i++) {
                 uint8_t first = _sector_buf[i * 32];
                 if (first == 0x00 || first == 0xE5) {
-                    memcpy(_sector_buf + i * 32, entry, 32);
-                    return write_sector(lba + s);
+                    if (run == 0) {
+                        run_start_sector = (int)s;
+                        run_start_index = i;
+                    }
+                    if (++run >= count) {
+                        *out_lba = lba + (uint32_t)run_start_sector;
+                        *out_index = run_start_index;
+                        return FAT_OK;
+                    }
+                } else {
+                    run = 0;
                 }
             }
         }
@@ -892,26 +1072,163 @@ static fat_result_t append_dirent(uint32_t dir_cluster, bool is_root16, const di
         cur = fat_entry(cur);
     }
 
-    /* No free slot — allocate a new cluster */
+    /* No existing cluster has a long enough run — allocate a fresh one. */
+    if (count > (int)_spc * 16) return FAT_ERR_NOSPC;
     uint32_t new_cluster = alloc_cluster();
     if (new_cluster == 0) return FAT_ERR_NOSPC;
-
-    /* Link previous tail to new cluster */
     if (prev) {
         fat_result_t r = write_fat_entry(prev, new_cluster);
         if (r != FAT_OK) return r;
     }
-
-    /* Zero the new cluster and write entry into first slot */
     uint32_t lba = cluster_lba(new_cluster);
-    memset(_sector_buf, 0, 512);
-    memcpy(_sector_buf, entry, 32);
     for (uint32_t s = 0; s < _spc; s++) {
-        fat_result_t r = write_sector(lba + s);
-        if (r != FAT_OK) return r;
-        if (s == 0) memset(_sector_buf, 0, 512); /* zero remaining sectors */
+        memset(_sector_buf, 0, 512);
+        if (write_sector(lba + s) != FAT_OK) return FAT_ERR_IO;
     }
+    *out_lba = lba;
+    *out_index = 0;
     return FAT_OK;
+}
+
+/* Context for remove_dirent's directory walk. */
+typedef struct {
+    const uint8_t *name8;
+    const uint8_t *ext3;
+    uint32_t pending_lba[LFN_MAX_SLOTS];
+    int pending_idx[LFN_MAX_SLOTS];
+    int pending;
+    bool found;
+    fat_result_t error;
+} remove_ctx_t;
+
+/* Process one directory entry. Returns false when scanning should stop. */
+static bool remove_entry_at(remove_ctx_t *rc, uint32_t lba, int idx) {
+    uint8_t first = _sector_buf[idx * 32];
+    if (first == 0x00) return false; /* end of directory */
+    if (first == 0xE5) {
+        rc->pending = 0;
+        return true;
+    }
+    if (_sector_buf[idx * 32 + 11] == 0x0F) { /* LFN entry */
+        if (rc->pending < LFN_MAX_SLOTS) {
+            rc->pending_lba[rc->pending] = lba;
+            rc->pending_idx[rc->pending] = idx;
+        }
+        rc->pending++;
+        return true;
+    }
+
+    dirent_t *de = (dirent_t *)(_sector_buf + idx * 32);
+    if (memcmp(de->name, rc->name8, 8) == 0 && memcmp(de->ext, rc->ext3, 3) == 0) {
+        uint8_t sfn[11];
+        memcpy(sfn, rc->name8, 8);
+        memcpy(sfn + 8, rc->ext3, 3);
+        uint8_t checksum = lfn_checksum(sfn);
+
+        /* Delete this entry's LFN slots (immediately preceding, checksum
+           matching so orphaned LFN slots from other entries are kept). */
+        for (int k = rc->pending - 1; k >= 0; k--) {
+            uint32_t plba = rc->pending_lba[k];
+            int pidx = rc->pending_idx[k];
+            if (read_sector(plba) != FAT_OK) {
+                rc->error = FAT_ERR_IO;
+                return false;
+            }
+            if (_sector_buf[pidx * 32 + 11] != 0x0F || _sector_buf[pidx * 32 + 13] != checksum)
+                break;
+            if (delete_entry_at(plba, pidx) != FAT_OK) {
+                rc->error = FAT_ERR_IO;
+                return false;
+            }
+        }
+        if (delete_entry_at(lba, idx) != FAT_OK) {
+            rc->error = FAT_ERR_IO;
+            return false;
+        }
+        rc->found = true;
+        return false;
+    }
+    rc->pending = 0;
+    return true;
+}
+
+/*
+ * Remove a directory entry (and its VFAT LFN slots) by 8.3 short name.
+ */
+static fat_result_t remove_dirent(uint32_t dir_cluster, bool is_root16, const uint8_t name8[8],
+                                  const uint8_t ext3[3]) {
+    remove_ctx_t rc;
+    memset(&rc, 0, sizeof rc);
+    rc.name8 = name8;
+    rc.ext3 = ext3;
+
+    if (is_root16) {
+        uint32_t max_sectors = (_root_entries * 32 + 511) / 512;
+        for (uint32_t s = 0; s < max_sectors; s++) {
+            if (read_sector(_root_lba + s) != FAT_OK) return FAT_ERR_IO;
+            for (int i = 0; i < 16; i++) {
+                if (!remove_entry_at(&rc, _root_lba + s, i)) {
+                    if (rc.error != FAT_OK) return rc.error;
+                    return rc.found ? FAT_OK : FAT_ERR_NOTFOUND;
+                }
+            }
+        }
+        return FAT_ERR_NOTFOUND;
+    }
+
+    uint32_t cur = dir_cluster;
+    uint32_t steps = 0;
+    while (cur >= 2 && !is_eoc(cur)) {
+        if (++steps > _cluster_count + 2) return FAT_ERR_IO;
+        uint32_t lba = cluster_lba(cur);
+        for (uint32_t s = 0; s < _spc; s++) {
+            if (read_sector(lba + s) != FAT_OK) return FAT_ERR_IO;
+            for (int i = 0; i < 16; i++) {
+                if (!remove_entry_at(&rc, lba + s, i)) {
+                    if (rc.error != FAT_OK) return rc.error;
+                    return rc.found ? FAT_OK : FAT_ERR_NOTFOUND;
+                }
+            }
+        }
+        cur = fat_entry(cur);
+    }
+    return FAT_ERR_NOTFOUND;
+}
+
+/*
+ * Append a directory entry (plus VFAT LFN slots when `long_name` is given).
+ * For FAT16 root the entry is written into the fixed root area; for
+ * cluster-based dirs the last cluster is extended if needed.
+ */
+static fat_result_t append_dirent_ex(uint32_t dir_cluster, bool is_root16, const char *long_name,
+                                     const dirent_t *entry) {
+    uint8_t slots = (long_name && *long_name) ? lfn_slot_count(long_name) : 0;
+    uint32_t lba = 0;
+    int idx = 0;
+    fat_result_t r = find_free_run(dir_cluster, is_root16, (int)slots + 1, &lba, &idx);
+    if (r != FAT_OK) return r;
+
+    if (slots > 0) {
+        uint8_t sfn[11];
+        memcpy(sfn, entry->name, 8);
+        memcpy(sfn + 8, entry->ext, 3);
+        uint8_t checksum = lfn_checksum(sfn);
+
+        /* LFN slots are stored in reverse order, immediately before the
+           short entry. */
+        for (uint8_t k = slots; k >= 1; k--) {
+            uint8_t raw[32];
+            lfn_encode_slot(raw, long_name, k, slots, checksum);
+            int off = (int)(slots - k);
+            fat_result_t wr =
+                write_entry_at(lba + (uint32_t)((idx + off) / 16), (idx + off) % 16, raw);
+            if (wr != FAT_OK) return wr;
+        }
+    }
+
+    int off = (int)slots;
+    return write_entry_at(lba + (uint32_t)((idx + off) / 16), (idx + off) % 16,
+                          (const uint8_t *)entry);
 }
 
 /* ------------------------------------------------------------------
@@ -937,7 +1254,7 @@ fat_result_t fat_mkdir(const char *path) {
 
     uint32_t parent_cluster;
     bool parent_root16;
-    char component[13];
+    char component[LFN_MAX_CHARS + 1];
     fat_result_t r = resolve_parent(path, &parent_cluster, &parent_root16, component);
     if (r != FAT_OK) return r;
 
@@ -979,12 +1296,15 @@ fat_result_t fat_mkdir(const char *path) {
     /* Add entry in parent directory */
     dirent_t entry;
     memset(&entry, 0, sizeof entry);
-    if (!fat_make_83(component, entry.name, entry.ext)) return FAT_ERR_NAMETOOLONG;
+    bool needs_lfn = false;
+    r = make_short_alias(parent_cluster, parent_root16, component, entry.name, entry.ext, NULL,
+                         NULL, &needs_lfn);
+    if (r != FAT_OK) return r;
     entry.attr = FAT_ATTR_DIR;
     entry.first_cluster_lo = (uint16_t)(new_cluster & 0xFFFF);
     entry.first_cluster_hi = (uint16_t)(new_cluster >> 16);
 
-    return append_dirent(parent_cluster, parent_root16, &entry);
+    return append_dirent_ex(parent_cluster, parent_root16, needs_lfn ? component : NULL, &entry);
 }
 
 fat_result_t fat_unlink(const char *path) {
@@ -1031,63 +1351,15 @@ fat_result_t fat_unlink(const char *path) {
         if (r != FAT_OK) return r;
     }
 
-    /* Find and mark the directory entry deleted (0xE5) */
+    /* Find the parent directory, then remove the entry (and any VFAT LFN
+       slots) using the short name of the resolved entry. */
     uint32_t parent_cluster;
     bool parent_root16;
-    char component[13];
+    char component[LFN_MAX_CHARS + 1];
     r = resolve_parent(path, &parent_cluster, &parent_root16, component);
     if (r != FAT_OK) return r;
 
-    uint8_t target_name8[8], target_ext3[3];
-    fat_make_83(component, target_name8, target_ext3);
-
-    bool deleted = false;
-
-    if (parent_root16) {
-        uint32_t max_sectors = (_root_entries * 32 + 511) / 512;
-        for (uint32_t s = 0; s < max_sectors && !deleted; s++) {
-            if (read_sector(_root_lba + s) != FAT_OK) return FAT_ERR_IO;
-            bool dirty = false;
-            for (int i = 0; i < 512 / 32; i++) {
-                dirent_t *de = (dirent_t *)(_sector_buf + i * 32);
-                if (de->name[0] == 0x00) goto unlink_done;
-                if (de->name[0] == 0xE5) continue;
-                if (memcmp(de->name, target_name8, 8) == 0 &&
-                    memcmp(de->ext, target_ext3, 3) == 0) {
-                    de->name[0] = 0xE5;
-                    dirty = true;
-                    deleted = true;
-                    break;
-                }
-            }
-            if (dirty && write_sector(_root_lba + s) != FAT_OK) return FAT_ERR_IO;
-        }
-    } else {
-        uint32_t cur = parent_cluster;
-        while (cur >= 2 && !is_eoc(cur) && !deleted) {
-            uint32_t lba = cluster_lba(cur);
-            for (uint32_t s = 0; s < _spc && !deleted; s++) {
-                if (read_sector(lba + s) != FAT_OK) return FAT_ERR_IO;
-                bool dirty = false;
-                for (int i = 0; i < 512 / 32; i++) {
-                    dirent_t *de = (dirent_t *)(_sector_buf + i * 32);
-                    if (de->name[0] == 0x00) goto unlink_done;
-                    if (de->name[0] == 0xE5) continue;
-                    if (memcmp(de->name, target_name8, 8) == 0 &&
-                        memcmp(de->ext, target_ext3, 3) == 0) {
-                        de->name[0] = 0xE5;
-                        dirty = true;
-                        deleted = true;
-                        break;
-                    }
-                }
-                if (dirty && write_sector(lba + s) != FAT_OK) return FAT_ERR_IO;
-            }
-            cur = fat_entry(cur);
-        }
-    }
-unlink_done:
-    return deleted ? FAT_OK : FAT_ERR_NOTFOUND;
+    return remove_dirent(parent_cluster, parent_root16, e.name, e.ext);
 }
 
 fat_result_t fat_create(const char *path, const uint8_t *data, uint32_t len) {
@@ -1100,7 +1372,7 @@ fat_result_t fat_create(const char *path, const uint8_t *data, uint32_t len) {
 
     uint32_t parent_cluster;
     bool parent_root16;
-    char component[13];
+    char component[LFN_MAX_CHARS + 1];
     fat_result_t r = resolve_parent(path, &parent_cluster, &parent_root16, component);
     if (r != FAT_OK) return r;
 
@@ -1147,13 +1419,16 @@ fat_result_t fat_create(const char *path, const uint8_t *data, uint32_t len) {
     /* Add directory entry */
     dirent_t entry;
     memset(&entry, 0, sizeof entry);
-    if (!fat_make_83(component, entry.name, entry.ext)) return FAT_ERR_NAMETOOLONG;
+    bool needs_lfn = false;
+    r = make_short_alias(parent_cluster, parent_root16, component, entry.name, entry.ext, NULL,
+                         NULL, &needs_lfn);
+    if (r != FAT_OK) return r;
     entry.attr = 0x20; /* ARCHIVE */
     entry.first_cluster_lo = (uint16_t)(first_cluster & 0xFFFF);
     entry.first_cluster_hi = (uint16_t)(first_cluster >> 16);
     entry.file_size = len;
 
-    return append_dirent(parent_cluster, parent_root16, &entry);
+    return append_dirent_ex(parent_cluster, parent_root16, needs_lfn ? component : NULL, &entry);
 }
 
 /* ------------------------------------------------------------------
@@ -1176,7 +1451,7 @@ fat_result_t fat_rename(const char *old_path, const char *new_path) {
     /* Both must share the same parent directory */
     uint32_t src_parent, dst_parent;
     bool src_root16, dst_root16;
-    char src_comp[13], dst_comp[13];
+    char src_comp[LFN_MAX_CHARS + 1], dst_comp[LFN_MAX_CHARS + 1];
     r = resolve_parent(old_path, &src_parent, &src_root16, src_comp);
     if (r != FAT_OK) return r;
     r = resolve_parent(new_path, &dst_parent, &dst_root16, dst_comp);
@@ -1185,47 +1460,19 @@ fat_result_t fat_rename(const char *old_path, const char *new_path) {
     if (src_parent != dst_parent || src_root16 != dst_root16)
         return FAT_ERR_UNSUPPORTED; /* cross-directory moves not supported */
 
-    /* Find old entry in parent and update its name in-place */
-    uint8_t old_name8[8], old_ext3[3], new_name8[8], new_ext3[3];
-    (void)fat_make_83(src_comp, old_name8, old_ext3);
-    if (!fat_make_83(dst_comp, new_name8, new_ext3)) return FAT_ERR_NAMETOOLONG;
+    /* Build the replacement entry: keep the old attributes and data location,
+       set the new (possibly aliased) 8.3 name. */
+    dirent_t entry = e;
+    bool needs_lfn = false;
+    r = make_short_alias(dst_parent, dst_root16, dst_comp, entry.name, entry.ext, e.name, e.ext,
+                         &needs_lfn);
+    if (r != FAT_OK) return r;
 
-    if (src_root16) {
-        uint32_t max_sectors = (_root_entries * 32 + 511) / 512;
-        for (uint32_t s = 0; s < max_sectors; s++) {
-            if (read_sector(_root_lba + s) != FAT_OK) return FAT_ERR_IO;
-            for (int i = 0; i < 512 / 32; i++) {
-                dirent_t *de = (dirent_t *)(_sector_buf + i * 32);
-                if (de->name[0] == 0x00) return FAT_ERR_NOTFOUND;
-                if (de->name[0] == 0xE5) continue;
-                if (memcmp(de->name, old_name8, 8) == 0 && memcmp(de->ext, old_ext3, 3) == 0) {
-                    memcpy(de->name, new_name8, 8);
-                    memcpy(de->ext, new_ext3, 3);
-                    return write_sector(_root_lba + s);
-                }
-            }
-        }
-    } else {
-        uint32_t cur = src_parent;
-        while (cur >= 2 && !is_eoc(cur)) {
-            uint32_t lba = cluster_lba(cur);
-            for (uint32_t s = 0; s < _spc; s++) {
-                if (read_sector(lba + s) != FAT_OK) return FAT_ERR_IO;
-                for (int i = 0; i < 512 / 32; i++) {
-                    dirent_t *de = (dirent_t *)(_sector_buf + i * 32);
-                    if (de->name[0] == 0x00) return FAT_ERR_NOTFOUND;
-                    if (de->name[0] == 0xE5) continue;
-                    if (memcmp(de->name, old_name8, 8) == 0 && memcmp(de->ext, old_ext3, 3) == 0) {
-                        memcpy(de->name, new_name8, 8);
-                        memcpy(de->ext, new_ext3, 3);
-                        return write_sector(lba + s);
-                    }
-                }
-            }
-            cur = fat_entry(cur);
-        }
-    }
-    return FAT_ERR_NOTFOUND;
+    /* Remove the old entry (with any LFN slots) and append the new one. */
+    r = remove_dirent(src_parent, src_root16, e.name, e.ext);
+    if (r != FAT_OK) return r;
+
+    return append_dirent_ex(dst_parent, dst_root16, needs_lfn ? dst_comp : NULL, &entry);
 }
 
 /* ------------------------------------------------------------------
@@ -1323,12 +1570,14 @@ fat_result_t fat_append(const char *path, const uint8_t *data, uint32_t len) {
     /* Update directory entry file_size and possibly first_cluster */
     uint32_t parent_cluster;
     bool parent_root16;
-    char component[13];
+    char component[LFN_MAX_CHARS + 1];
     r = resolve_parent(path, &parent_cluster, &parent_root16, component);
     if (r != FAT_OK) return r;
 
-    uint8_t name8[8], ext3[3];
-    (void)fat_make_83(component, name8, ext3);
+    /* Match by the resolved entry's short name (correct when the file has a
+       VFAT long name and an auto-generated 8.3 alias). */
+    const uint8_t *name8 = e.name;
+    const uint8_t *ext3 = e.ext;
 
     if (parent_root16) {
         uint32_t max_sectors = (_root_entries * 32 + 511) / 512;

@@ -93,10 +93,32 @@ void test_lfn(void) {
     CHECK_STR_EQ(out, "Long?ileName.txt");
 
     /* Empty long name. */
-    uint16_t empty[13] = {0x0000, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
+    uint16_t empty[13] = {0x0000, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF,
                           0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF};
     make_entry(e2, 0x41, empty, checksum);
     lfn_reset(&b);
     CHECK(lfn_add_entry(&b, e2));
     CHECK(!lfn_finish(&b, SHORT_NAME, out, sizeof out));
+
+    /* Encoder round-trips through the decoder for 1, 2, and 13-char names. */
+    const char *names[] = {"Hello.mapp", "abi_layout_probe.mapp", "abcdefghijklm.txt"};
+    for (size_t n = 0; n < sizeof names / sizeof names[0]; n++) {
+        uint8_t slots = lfn_slot_count(names[n]);
+        CHECK(slots >= 1);
+        lfn_reset(&b);
+        for (uint8_t s = slots; s >= 1; s--) {
+            uint8_t raw[32];
+            lfn_encode_slot(raw, names[n], s, slots, checksum);
+            CHECK(lfn_add_entry(&b, raw));
+        }
+        CHECK(lfn_finish(&b, SHORT_NAME, out, sizeof out));
+        CHECK_STR_EQ(out, names[n]);
+    }
+
+    /* Slot count edges. */
+    CHECK_EQ(lfn_slot_count(NULL), 0);
+    CHECK_EQ(lfn_slot_count(""), 0);
+    CHECK_EQ(lfn_slot_count("a"), 1);
+    CHECK_EQ(lfn_slot_count("1234567890123"), 1);  /* 13 chars */
+    CHECK_EQ(lfn_slot_count("12345678901234"), 2); /* 14 chars */
 }

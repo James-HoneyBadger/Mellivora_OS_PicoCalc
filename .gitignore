@@ -46,6 +46,9 @@ __pycache__/
 *.swp
 .vscode/
 
+# macOS Finder metadata
+.DS_Store
+
 # Local hardware diagnostic builds
 picocalc/build-hwdiag*/
 

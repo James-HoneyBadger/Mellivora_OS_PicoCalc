@@ -141,7 +141,9 @@ fat_*  -> resolve_path -> read_sector / write_sector
 
 VFAT long-name entries are accumulated during the directory walk and
 validated against the 8.3 checksum; `resolve_path` prefers a long-name
-match, then falls back to 8.3.
+match, then falls back to 8.3. On the write side, names that do not fit
+8.3 are stored as VFAT LFN entries plus a unique `BASIS~n` alias, and the
+same alias/LFN pair is removed together on unlink and rename.
 
 A single 512-byte `_sector_buf` is shared across reads, so callbacks invoked
 from inside `fat_ls` MUST NOT call back into `fat_*`. Helpers like `cp -r`
