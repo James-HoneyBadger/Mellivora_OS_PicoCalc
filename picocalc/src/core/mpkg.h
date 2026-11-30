@@ -23,6 +23,11 @@
 #define MPKG_PATH_MAX 80
 #define MPKG_SHA_MAX SHA256_HEX_SIZE
 
+/* A package must declare a size in (0, MPKG_SIZE_MAX]; this bounds how much
+   a download can write to the card even against a hostile or corrupt index.
+   Native modules, themes, and scripts are all far smaller than this. */
+#define MPKG_SIZE_MAX 1048576u
+
 typedef enum {
     MPKG_KIND_MAPP = 0,
     MPKG_KIND_THEME,

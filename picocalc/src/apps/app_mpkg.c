@@ -333,6 +333,16 @@ static int mpkg_install_one(mpkg_ctx_t *ctx, const mpkg_package_t *pkg, bool for
         return -1;
     }
 
+    /* Download into a staging file next to the destination, then swap only
+       after the staged copy has been size- and digest-verified. A failed or
+       interrupted download therefore leaves the previous package intact. */
+    char stage[MPKG_PATH_MAX];
+    int sn = snprintf(stage, sizeof stage, "%s.tmp", path);
+    if (sn < 0 || (size_t)sn >= sizeof stage) {
+        ui_error("mpkg", "package path is too long");
+        return -1;
+    }
+
     const mpkg_installed_t *installed = mpkg_state_find(&ctx->state, pkg->name);
     if (installed && !force) {
         int ordering = 0;
@@ -355,22 +365,36 @@ static int mpkg_install_one(mpkg_ctx_t *ctx, const mpkg_package_t *pkg, bool for
     }
 
     uint8_t digest[SHA256_DIGEST_SIZE];
-    int len = mpkg_fetch_to_file(pkg->url, path, pkg->size, digest);
+    int len = mpkg_fetch_to_file(pkg->url, stage, pkg->size, digest);
     if (len < 0) {
-        ui_error("mpkg", pkg->size ? "download failed or size mismatch" : "download failed");
+        /* mpkg_fetch_to_file already removed the partial staging file. */
+        ui_error("mpkg", "download failed or size mismatch");
         return -1;
     }
-    if (pkg->size && (uint32_t)len != pkg->size) {
-        (void)fat_unlink(path);
+    if ((uint32_t)len != pkg->size) {
+        (void)fat_unlink(stage);
         ui_error("mpkg", "downloaded size does not match the index");
         return -1;
     }
     if (!sha256_hex_equal(pkg->sha256, digest)) {
-        (void)fat_unlink(path);
+        (void)fat_unlink(stage);
         char actual[SHA256_HEX_SIZE];
         sha256_hex(digest, actual);
         ui_error("mpkg", "SHA-256 mismatch; nothing installed");
         ui_line(UI_MUTED, actual);
+        return -1;
+    }
+
+    /* Replace the previous package only now that the new copy is verified. */
+    fat_result_t ur = fat_unlink(path);
+    if (ur != FAT_OK && ur != FAT_ERR_NOTFOUND) {
+        (void)fat_unlink(stage);
+        ui_error("mpkg", "could not replace the previous package");
+        return -1;
+    }
+    if (fat_rename(stage, path) != FAT_OK) {
+        (void)fat_unlink(stage);
+        ui_error("mpkg", "install failed; the previous package was removed");
         return -1;
     }
 

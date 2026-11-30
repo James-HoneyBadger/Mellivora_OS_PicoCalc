@@ -35,6 +35,7 @@ LIMIT_VERSION = 24
 LIMIT_FILE = 48
 LIMIT_URL = 192
 LIMIT_DESC = 64
+LIMIT_SIZE = 1048576  # MPKG_SIZE_MAX: package size must be in (0, LIMIT_SIZE]
 TOPIC = "mellivora-app"
 KIND_BY_EXT = {".mapp": "mapp", ".thm": "theme", ".sh": "script", ".bas": "script",
                ".fth": "script", ".c": "script"}
@@ -244,6 +245,11 @@ def validate(index):
             problems.append("%s: sha256 is required" % label)
         elif not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
             problems.append("%s: sha256 is not 64 hex characters" % label)
+
+        # A missing, zero, or oversized declared size is fatal on-device.
+        size = entry.get("size")
+        if not isinstance(size, int) or size <= 0 or size > LIMIT_SIZE:
+            problems.append("%s: size must be 1..%d bytes" % (label, LIMIT_SIZE))
 
         for field, limit in (("name", LIMIT_NAME), ("version", LIMIT_VERSION),
                              ("file", LIMIT_FILE), ("url", LIMIT_URL),

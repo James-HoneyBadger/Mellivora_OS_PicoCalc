@@ -21,16 +21,23 @@ static const char *INDEX_JSON =
     "   \"size\": 1024, \"description\": \"Hello world\"},"
     "  {\"name\": \"ocean\", \"version\": \"2.1\", \"kind\": \"theme\","
     "   \"file\": \"ocean.thm\", \"url\": \"https://example.test/ocean.thm\","
-    "   \"sha256\": \"BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD\"},"
+    "   \"sha256\": \"BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD\","
+    "   \"size\": 2048},"
     "  {\"name\": \"demo\", \"version\": \"0.1\", \"kind\": \"script\","
     "   \"file\": \"demo.bas\", \"url\": \"https://example.test/demo.bas\","
-    "   \"sha256\": \"248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1\"},"
+    "   \"sha256\": \"248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1\","
+    "   \"size\": 512},"
     "  {\"name\": \"broken\", \"version\": \"1\", \"kind\": \"mapp\","
     "   \"file\": \"../evil.mapp\", \"url\": \"https://example.test/x\","
-    "   \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"},"
+    "   \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\","
+    "   \"size\": 128},"
     "  {\"name\": \"badhash\", \"version\": \"1\", \"kind\": \"mapp\","
     "   \"file\": \"x.mapp\", \"url\": \"https://example.test/x\","
-    "   \"sha256\": \"deadbeef\"}"
+    "   \"sha256\": \"deadbeef\", \"size\": 128},"
+    "  {\"name\": \"huge\", \"version\": \"1\", \"kind\": \"mapp\","
+    "   \"file\": \"huge.mapp\", \"url\": \"https://example.test/huge\","
+    "   \"sha256\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\","
+    "   \"size\": 1048577}"
     "]"
     "}";
 
@@ -60,7 +67,7 @@ void test_mpkg(void) {
     CHECK_EQ(index.schema, 1);
     CHECK_STR_EQ(index.name, "Community");
     CHECK_EQ(index.count, 3);
-    CHECK_EQ(index.rejected, 2);
+    CHECK_EQ(index.rejected, 3);
 
     const mpkg_package_t *hello = mpkg_index_find(&index, "hello");
     CHECK(hello != NULL);
@@ -136,4 +143,47 @@ void test_mpkg(void) {
     json_arena_init(&_arena, _arena_buf, sizeof _arena_buf);
     const char *no_packages = "{\"schema\":1}";
     CHECK(!mpkg_index_load(&index, &_arena, no_packages, strlen(no_packages)));
+
+    /* A package without a size cannot bound its download and is rejected. */
+    json_arena_init(&_arena, _arena_buf, sizeof _arena_buf);
+    const char *no_size =
+        "{\"schema\":1,\"packages\":[{\"name\":\"n\",\"version\":\"1\","
+        "\"kind\":\"mapp\",\"file\":\"n.mapp\",\"url\":\"https://e/x\","
+        "\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]}";
+    CHECK(mpkg_index_load(&index, &_arena, no_size, strlen(no_size)));
+    CHECK_EQ(index.count, 0);
+    CHECK_EQ(index.rejected, 1);
+
+    /* A duplicate package name makes the whole index ambiguous and is
+       rejected outright. */
+    json_arena_init(&_arena, _arena_buf, sizeof _arena_buf);
+    const char *duplicate =
+        "{\"schema\":1,\"packages\":["
+        "{\"name\":\"dup\",\"version\":\"1\",\"kind\":\"mapp\",\"file\":\"a.mapp\","
+        "\"url\":\"https://e/"
+        "a\",\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\","
+        "\"size\":10},"
+        "{\"name\":\"dup\",\"version\":\"2\",\"kind\":\"mapp\",\"file\":\"b.mapp\","
+        "\"url\":\"https://e/"
+        "b\",\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\","
+        "\"size\":10}]}";
+    CHECK(!mpkg_index_load(&index, &_arena, duplicate, strlen(duplicate)));
+
+    /* Install-state paths must stay inside the mpkg directories; a tampered
+       state cannot make remove/verify touch arbitrary files. */
+    json_arena_init(&_arena, _arena_buf, sizeof _arena_buf);
+    const char *state_json =
+        "{\"schema\":1,\"installed\":["
+        "{\"name\":\"ok\",\"version\":\"1\",\"kind\":\"mapp\","
+        "\"path\":\"/apps/"
+        "ok.mapp\",\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}"
+        ","
+        "{\"name\":\"evil\",\"version\":\"1\",\"kind\":\"mapp\","
+        "\"path\":\"/"
+        "WIFI.CFG\",\"sha256\":"
+        "\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}]}";
+    mpkg_state_t safe_state;
+    CHECK(mpkg_state_load(&safe_state, &_arena, state_json, strlen(state_json)));
+    CHECK_EQ(safe_state.count, 1);
+    CHECK_STR_EQ(safe_state.entries[0].name, "ok");
 }

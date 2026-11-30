@@ -142,8 +142,12 @@ static bool _package_from_json(const json_value_t *node, mpkg_package_t *out) {
     _copy(out->sha256, sizeof out->sha256, sha);
     _copy(out->description, sizeof out->description, desc ? desc : "");
     out->kind = parsed;
+
+    /* The declared size is mandatory and bounded: an entry without a size, or
+       with a size past the cap, cannot bound the download and is rejected. */
     long long size = json_int_or(json_get(node, "size"), 0);
-    out->size = size > 0 ? (uint32_t)size : 0;
+    if (size <= 0 || (uint64_t)size > MPKG_SIZE_MAX) return false;
+    out->size = (uint32_t)size;
     return true;
 }
 
@@ -174,9 +178,27 @@ bool mpkg_index_load(mpkg_index_t *out, json_arena_t *arena, const char *text, s
             out->rejected++;
             continue;
         }
+        /* A duplicate name makes the index ambiguous (which entry does a
+           requested name resolve to?), so the whole index is rejected. */
+        if (mpkg_index_find(out, parsed.name) != NULL) return false;
         out->packages[out->count++] = parsed;
     }
     return true;
+}
+
+/* An install-state path is only usable when it points inside one of the three
+   mpkg directories with a plain file name. This keeps a corrupted or tampered
+   state file from making `mpkg remove`/`verify` touch arbitrary paths. */
+static bool mpkg_state_path_is_safe(const char *path) {
+    if (!path) return false;
+    static const char *const dirs[] = {"/apps/", "/themes/", "/bin/"};
+    for (size_t i = 0; i < sizeof dirs / sizeof dirs[0]; i++) {
+        size_t dlen = strlen(dirs[i]);
+        if (strncmp(path, dirs[i], dlen) != 0) continue;
+        const char *file = path + dlen;
+        return _valid_file_name(file) && strlen(file) < MPKG_FILE_MAX;
+    }
+    return false;
 }
 
 bool mpkg_state_load(mpkg_state_t *out, json_arena_t *arena, const char *text, size_t len) {
@@ -201,6 +223,8 @@ bool mpkg_state_load(mpkg_state_t *out, json_arena_t *arena, const char *text, s
         const char *sha = json_string(json_get(node, "sha256"));
         const char *kind = json_string(json_get(node, "kind"));
         if (!name || !*name || !path || !*path) continue;
+        /* Ignore entries whose recorded path escapes the mpkg directories. */
+        if (!mpkg_state_path_is_safe(path)) continue;
 
         mpkg_installed_t *entry = &out->entries[out->count++];
         memset(entry, 0, sizeof *entry);
