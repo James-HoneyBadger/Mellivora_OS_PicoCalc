@@ -26,6 +26,11 @@ if ! command -v "$SIZE_BIN" >/dev/null 2>&1; then
     exit 1
 fi
 
+NM_BIN="${NM_BIN:-arm-none-eabi-nm}"
+if ! command -v "$NM_BIN" >/dev/null 2>&1; then
+    NM_BIN="nm"
+fi
+
 declare -A ELFS=(
     [pico]="picocalc/build/mellivora_picocalc.elf"
     [pico2]="picocalc/build-pico2/mellivora_picocalc.elf"
@@ -42,8 +47,8 @@ else
 fi
 
 fail=0
-printf '%-8s %10s %10s %10s %10s %-24s\n' "target" "flash" "flash max" "ram" "ram max" "status"
-printf '%-8s %10s %10s %10s %10s %-24s\n' "------" "-----" "---------" "---" "-------" "------"
+printf '%-8s %10s %10s %10s %10s %10s %-24s\n' "target" "flash" "flash max" "ram" "ram max" "heap" "status"
+printf '%-8s %10s %10s %10s %10s %10s %-24s\n' "------" "-----" "---------" "---" "-------" "------" "------"
 
 for target in "${TARGETS[@]}"; do
     elf="${ELFS[$target]:-}"
@@ -64,6 +69,19 @@ for target in "${TARGETS[@]}"; do
     flash_max="${FLASH_BUDGET[$target]}"
     ram_max="${RAM_BUDGET[$target]}"
     status=""
+
+    # Link-time heap budget = __HeapLimit - __end__ (the gap between the end
+    # of BSS and the bottom of the stack/scratch region). This is a static
+    # figure; the runtime free heap is reported by `sysinfo`, not here.
+    heap=""
+    if command -v "$NM_BIN" >/dev/null 2>&1; then
+        heap_limit=$("$NM_BIN" "$elf" 2>/dev/null | awk '$3=="__HeapLimit"{print $1}')
+        heap_start=$("$NM_BIN" "$elf" 2>/dev/null | awk '$3=="__end__"{print $1}')
+        if [[ -n "$heap_limit" && -n "$heap_start" ]]; then
+            heap=$((16#$heap_limit - 16#$heap_start))
+        fi
+    fi
+    heap="${heap:-n/a}"
 
     if ((flash > flash_max)); then
         status="FLASH BUDGET"
@@ -95,8 +113,8 @@ for target in "${TARGETS[@]}"; do
         fail=1
     fi
 
-    printf '%-8s %10d %10d %10d %10d %-24s\n' \
-        "$target" "$flash" "$flash_max" "$ram" "$ram_max" "$status"
+    printf '%-8s %10d %10d %10d %10d %10s %-24s\n' \
+        "$target" "$flash" "$flash_max" "$ram" "$ram_max" "$heap" "$status"
 done
 
 if [[ $fail -ne 0 ]]; then
