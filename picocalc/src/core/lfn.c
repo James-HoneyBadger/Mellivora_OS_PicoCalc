@@ -106,7 +106,9 @@ void lfn_encode_slot(uint8_t raw[32], const char *long_name, uint8_t seq, uint8_
     for (int k = 0; k < 13; k++) {
         int idx = base + k;
         uint16_t unit;
-        if (idx < (int)len) unit = (uint16_t)(uint8_t)long_name[idx];
+        /* `long_name &&` makes the null guard explicit for the analyzer;
+           len is already 0 when long_name is NULL. */
+        if (long_name && idx < (int)len) unit = (uint16_t)(uint8_t)long_name[idx];
         else if (idx == (int)len)
             unit = 0x0000; /* terminator */
         else
