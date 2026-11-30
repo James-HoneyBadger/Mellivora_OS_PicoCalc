@@ -45,7 +45,7 @@ Three version numbers are deliberately distinct. Do not conflate them.
 
 | Name | Where | Meaning | Current |
 | --- | --- | --- | --- |
-| Firmware version | `VERSION` (semver), `MAPP_FW_*` build defines | The Mellivora OS release. | `2.7.0` |
+| Firmware version | `VERSION` (semver), `MAPP_FW_*` build defines | The Mellivora OS release. | `2.8.0` |
 | File format version | header `version` | The `.mapp` container layout. | `2` |
 | ABI version | header `abi_version`, API `version`, `MAPP_API_VERSION` | The import-table revision. | `3` |
 
