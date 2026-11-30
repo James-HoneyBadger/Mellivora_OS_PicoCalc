@@ -799,7 +799,7 @@ void app_tetris(const char *arg) {
         }
         int ch=getchar_timeout_us(0);
         if(ch==PICO_ERROR_TIMEOUT) ch=kbd_getc();
-        if(ch=='q'||ch=='Q'||ch==27||ch==3) { quit=true; break; }
+        if(ch=='q'||ch=='Q'||ch==27||ch==3) break;
         if(ch=='p'||ch=='P') {
             paused=!paused; last=sys_time_ms();
             block_label(166,284,paused?"PAUSED ":"       ");
