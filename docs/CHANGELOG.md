@@ -14,6 +14,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   entries with a unique 8.3 alias, and deletes/renames the associated LFN
   slots, so applications can be deployed on-device with `put`, `base64 -d`,
   `write`, and the file manager instead of only from a PC-prepared card.
+- **Watchdog during SD work** — the FAT sector-I/O boundary and the SD
+  card-init retry loop now feed the watchdog, so long bit-banged SD scans
+  (`sdinfo`) and a slow first `mount` after a fresh flash no longer reset
+  the device.
+- **ABI layout probe output** — the SDK `probe_print_u32` helper now prints
+  decimal values correctly (it previously emitted the quotient as a single
+  digit and dropped the remainder), so `abi_layout_probe` reports the true
+  header/table sizes and slot offsets on the target.
 
 ## [2.8.0] - 2026-11-30
 

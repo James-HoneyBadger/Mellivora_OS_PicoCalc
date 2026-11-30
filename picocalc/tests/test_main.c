@@ -36,6 +36,7 @@ void test_i2cdetect(void);
 void test_vt100(void);
 void test_xmodem(void);
 void test_workbench(void);
+void test_probe_util(void);
 
 int main(void) {
     RUN(test_strutil);
@@ -65,6 +66,7 @@ int main(void) {
     RUN(test_vt100);
     RUN(test_xmodem);
     RUN(test_workbench);
+    RUN(test_probe_util);
 
     printf("\n%d checks, %d failure(s)\n", test_checks, test_failures);
     return test_failures == 0 ? 0 : 1;

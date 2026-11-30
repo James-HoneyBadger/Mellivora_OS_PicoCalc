@@ -33,11 +33,11 @@ mapp: $(BUILD_DIR)/$(APP).mapp
 # In-tree samples compile by pattern rule; an out-of-tree source gets an
 # explicit rule so `APP_SRC` works from another checkout.
 ifeq ($(APP_SRC),)
-$(BUILD_DIR)/%.elf: %.c app.ld ../../picocalc/src/mapp.h
+$(BUILD_DIR)/%.elf: %.c app.ld probe_util.h ../../picocalc/src/mapp.h
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(INCLUDES) $(CFLAGS) $(LDFLAGS) -o $@ $<
 else
-$(BUILD_DIR)/$(APP).elf: $(APP_SRC) app.ld ../../picocalc/src/mapp.h
+$(BUILD_DIR)/$(APP).elf: $(APP_SRC) app.ld probe_util.h ../../picocalc/src/mapp.h
 	@mkdir -p $(BUILD_DIR)
 	$(CC) $(INCLUDES) $(CFLAGS) $(LDFLAGS) -o $@ $(APP_SRC)
 endif

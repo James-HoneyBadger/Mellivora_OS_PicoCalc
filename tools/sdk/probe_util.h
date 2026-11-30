@@ -19,13 +19,15 @@ static inline void probe_print_u32(const mapp_api_t *api, uint32_t value) {
     uint32_t pos = sizeof text;
     text[--pos] = '\0';
     do {
-        uint32_t digit = 0;
+        /* Repeated subtraction computes the quotient in `q` and leaves the
+           least-significant digit (remainder) in `value`. */
+        uint32_t q = 0;
         while (value >= 10u) {
             value -= 10u;
-            digit++;
+            q++;
         }
-        text[--pos] = (char)('0' + digit);
-        if (value < 10u) break; /* consumed the leading digit */
+        text[--pos] = (char)('0' + value);
+        value = q;
     } while (value != 0);
 
     api->display_print(&text[pos]);
