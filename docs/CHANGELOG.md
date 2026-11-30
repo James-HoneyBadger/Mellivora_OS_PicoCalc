@@ -4,7 +4,7 @@ All notable changes to **Mellivora OS for PicoCalc** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.9.1] - 2026-11-30
 
 ### Fixed
 
@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the 100 ms timeout and the reset never fired. `cmd_reboot()` and the HAL
   reboot adapter now hang in `__wfi()` after re-arming so the reset can
   complete.
+- **Lint guard in the LFN encoder** — explicit null check in `lfn_encode_slot`
+  for the clang analyzer (no runtime behavior change).
 
 ## [2.9.0] - 2026-11-30
 

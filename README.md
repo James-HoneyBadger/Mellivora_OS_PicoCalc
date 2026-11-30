@@ -14,7 +14,7 @@ Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 
 **Hardware review:** Pico 2 physical validation completed November 29, 2026. See [hardware validation and known limitations](docs/HARDWARE-VALIDATION.md). Other board variants are build-tested only for this baseline.
 
-**Stable download:** [v2.9.0](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/tag/v2.9.0). See the [changelog](docs/CHANGELOG.md) for release details.
+**Stable download:** [v2.9.1](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/tag/v2.9.1). See the [changelog](docs/CHANGELOG.md) for release details.
 
 A shell, FAT-backed microSD storage, productivity apps, text and file
 utilities, three programming environments, creative tools, games, a hardware
@@ -63,9 +63,9 @@ Or do it by hand:
 
 | Board | Firmware image |
 | --- | --- |
-| Pico (RP2040) | [v2.9.0 pico UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.0/mellivora_v2.9.0_pico.uf2) |
-| Pico 2 (RP2350) | [v2.9.0 pico2 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.0/mellivora_v2.9.0_pico2.uf2) |
-| Pico 2 W (RP2350 + Wi-Fi) | [v2.9.0 pico2w UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.0/mellivora_v2.9.0_pico2w.uf2) |
+| Pico (RP2040) | [v2.9.1 pico UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/mellivora_v2.9.1_pico.uf2) |
+| Pico 2 (RP2350) | [v2.9.1 pico2 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/mellivora_v2.9.1_pico2.uf2) |
+| Pico 2 W (RP2350 + Wi-Fi) | [v2.9.1 pico2w UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/mellivora_v2.9.1_pico2w.uf2) |
 
 1. Disconnect the PicoCalc from USB.
 2. Hold **BOOTSEL** while reconnecting the USB cable.
@@ -78,7 +78,7 @@ together with `SHA256SUMS`. The release also includes the optional SD card start
 
 ### 2. Prepare the SD card
 
-Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.0/sd_starter_pack.zip) (optional; a blank FAT card works), then copy its contents to
+Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/sd_starter_pack.zip) (optional; a blank FAT card works), then copy its contents to
 the root of a FAT16- or FAT32-formatted card. It provides:
 
 ```text
