@@ -4,7 +4,7 @@
 
 Establish a formally documented, versioned and regression-tested application binary interface for Mellivora OS PicoCalc and its native .mapp application ecosystem.
 
-Read existing source, loader, SDK, examples, programmer documentation and Honey Badger Universe engineering standards. Audit the actual implementation before choosing changes. Preserve unrelated work.
+Read existing source, loader, SDK, examples, programmer documentation and Honey Badger Universe LLC engineering standards. Audit the actual implementation before choosing changes. Preserve unrelated work.
 
 ## 1. Version the ABI explicitly
 
@@ -69,7 +69,7 @@ Determine whether existing .mapp applications require migration. If distributed,
 
 ## Engineering constraints
 
-Follow Honey Badger Universe standards. Preserve existing firmware functionality and unrelated changes. Keep implementation maintainable by one primary developer. Avoid needless dependencies and overengineering. Preserve offline functionality and optional integration without mandatory companion apps. No release publication or physical deployment without maintainer approval.
+Follow Honey Badger Universe LLC standards. Preserve existing firmware functionality and unrelated changes. Keep implementation maintainable by one primary developer. Avoid needless dependencies and overengineering. Preserve offline functionality and optional integration without mandatory companion apps. No release publication or physical deployment without maintainer approval.
 
 ## Completion report
 
