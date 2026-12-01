@@ -2,6 +2,8 @@
 
 # Pico/OS
 
+*Honey Badger Universe LLC*
+
 **An independent Honey Badger operating environment for the Clockwork PicoCalc.**
 
 Pico/OS is a compact, keyboard-driven firmware environment for the
