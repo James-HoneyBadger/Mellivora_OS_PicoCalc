@@ -3266,9 +3266,9 @@ int main(void) {
     printf("\x1b[2J\x1b[H");
     out_str(BANNER);
 #ifdef PICOOS_SD_READ_ONLY
-    if (_fat_mounted) out_str("  SD recovery: read-only.\n\n");
+    if (_fat_mounted) out_str("  SD card: mounted (read-only recovery).\n\n");
 #else
-    if (_fat_mounted) out_str("  SD write-test candidate.\n\n");
+    if (_fat_mounted) out_str("  SD card: mounted (read/write).\n\n");
 #endif
 
     /* Optional startup profile: aliases, variables, prompt, startup commands. */
