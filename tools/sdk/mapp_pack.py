@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Pack a linked ARM ELF into the relocatable Mellivora .mapp container."""
+"""Pack a linked ARM ELF into the relocatable Pico/OS .mapp container."""
 
 import argparse
 import struct

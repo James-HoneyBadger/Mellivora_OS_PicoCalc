@@ -34,9 +34,9 @@ fi
 TIMESTAMP="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
 declare -A ELFS=(
-    [pico]="$ROOT_DIR/picocalc/build/mellivora_picocalc.elf"
-    [pico2]="$ROOT_DIR/picocalc/build-pico2/mellivora_picocalc.elf"
-    [pico2w]="$ROOT_DIR/picocalc/build-pico2w/mellivora_picocalc.elf"
+    [pico]="$ROOT_DIR/picocalc/build/PicoOS.elf"
+    [pico2]="$ROOT_DIR/picocalc/build-pico2/PicoOS.elf"
+    [pico2w]="$ROOT_DIR/picocalc/build-pico2w/PicoOS.elf"
 )
 
 SUMMARY="$OUT_DIR/size-baseline-latest.md"

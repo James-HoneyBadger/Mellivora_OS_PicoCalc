@@ -1,4 +1,4 @@
-# Contributing to Mellivora OS
+# Contributing to Pico/OS
 
 Thank you for your interest! This document explains how to set up a build
 environment, the project's coding conventions, and what to include in a pull
@@ -6,7 +6,7 @@ request.
 
 ## Build Environment
 
-Mellivora OS is a bare-metal C11 firmware built with the official
+Pico/OS is a bare-metal C11 firmware built with the official
 [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk) and the
 `arm-none-eabi-gcc` toolchain.
 
@@ -67,9 +67,9 @@ make clean           # remove all build trees
 
 Each target produces a UF2 in its respective build directory:
 
-- `picocalc/build/mellivora_picocalc.uf2`
-- `picocalc/build-pico2/mellivora_picocalc_pico2.uf2`
-- `picocalc/build-pico2w/mellivora_picocalc_pico2w.uf2`
+- `picocalc/build/PicoOS.uf2`
+- `picocalc/build-pico2/PicoOS_pico2.uf2`
+- `picocalc/build-pico2w/PicoOS_pico2w.uf2`
 
 Hold BOOTSEL while plugging in the device, then drag-and-drop the UF2 onto
 the `RPI-RP2` (or `RP2350`) drive that appears.
@@ -89,9 +89,9 @@ make size-gate     # flash/RAM budgets + baseline regression check
 make quality-check # docs/command checks plus host tests
 ```
 
-The firmware compiles every Mellivora source with
+The firmware compiles every Pico/OS source with
 `-Wall -Wextra -Wshadow -Wundef -Werror`. Pass
-`-DMELLIVORA_WERROR=OFF` to CMake when experimenting locally.
+`-DPICOOS_WERROR=OFF` to CMake when experimenting locally.
 
 After an intentional size change, rebuild all targets and refresh the
 committed baselines with `make size-baseline`. CI applies `make size-gate`

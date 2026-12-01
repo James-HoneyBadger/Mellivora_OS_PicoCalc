@@ -54,9 +54,9 @@ jobs:
         id: locate
         run: |
           case "${{ matrix.target }}" in
-            picocalc) UF2=picocalc/build/mellivora_picocalc.uf2 ;;
-            pico2)    UF2=picocalc/build-pico2/mellivora_picocalc_pico2.uf2 ;;
-            pico2w)   UF2=picocalc/build-pico2w/mellivora_picocalc_pico2w.uf2 ;;
+            picocalc) UF2=picocalc/build/PicoOS.uf2 ;;
+            pico2)    UF2=picocalc/build-pico2/PicoOS_pico2.uf2 ;;
+            pico2w)   UF2=picocalc/build-pico2w/PicoOS_pico2w.uf2 ;;
           esac
           echo "uf2=$UF2" >> $GITHUB_OUTPUT
           echo "Built: $UF2"
@@ -72,7 +72,7 @@ jobs:
       - name: Upload UF2 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mellivora-${{ matrix.target }}
+          name: picoos-${{ matrix.target }}
           path: ${{ steps.locate.outputs.uf2 }}
           if-no-files-found: error
           retention-days: 30

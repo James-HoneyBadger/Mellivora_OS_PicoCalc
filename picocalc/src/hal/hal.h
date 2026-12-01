@@ -1,6 +1,6 @@
 #pragma once
 /*
- * hal.h — Hardware Abstraction Layer for Mellivora PicoCalc
+ * hal.h — Hardware Abstraction Layer for Pico/OS
  *
  * Thin function-pointer table that decouples new code from direct hardware
  * calls. The production build wires it to lcd.c, kbd.c, fat.c, syscall.c,

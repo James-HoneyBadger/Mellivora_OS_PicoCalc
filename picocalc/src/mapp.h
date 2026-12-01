@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * mapp.h — the Mellivora application binary interface (ABI) and `.mapp`
+ * mapp.h — the Pico/OS application binary interface (ABI) and `.mapp`
  * container format.
  *
  * This header is the single normative definition shared by the firmware
@@ -35,12 +35,15 @@
    (mapp_api_t), not the firmware release and not the file format. Bump it
    only when the table gains new slots (append-only) or its layout changes
    (never allowed after publication). */
-#define MELLIVORA_ABI_VERSION 3u
-#define MAPP_API_VERSION MELLIVORA_ABI_VERSION /* legacy alias */
+#define PICOOS_ABI_VERSION 3u
+#define MAPP_API_VERSION PICOOS_ABI_VERSION /* legacy alias */
 /* Oldest table an app may still accept. A loader at or above this version
    always provides every slot the app can legally call. */
-#define MELLIVORA_ABI_VERSION_MIN 1u
-#define MAPP_API_VERSION_MIN MELLIVORA_ABI_VERSION_MIN /* legacy alias */
+#define PICOOS_ABI_VERSION_MIN 1u
+/* Source compatibility for SDK clients built before the Pico/OS rebrand. */
+#define MELLIVORA_ABI_VERSION PICOOS_ABI_VERSION
+#define MELLIVORA_ABI_VERSION_MIN PICOOS_ABI_VERSION_MIN
+#define MAPP_API_VERSION_MIN PICOOS_ABI_VERSION_MIN /* legacy alias */
 
 /* Firmware release is semver "MAJOR.MINOR.PATCH". The header stores each
    component as an 8-bit number so compatibility can be checked without
@@ -187,7 +190,7 @@ typedef void (*mapp_dir_entry_fn)(const char *short_name, const char *long_name,
 
 typedef struct {
     uint32_t size;    /* offset 0: bytes of this table the loader filled  */
-    uint32_t version; /* offset 4: table revision (MELLIVORA_ABI_VERSION) */
+    uint32_t version; /* offset 4: table revision (PICOOS_ABI_VERSION) */
 
     /* ---- v1: console, keyboard, files, timer, network ---- */
 

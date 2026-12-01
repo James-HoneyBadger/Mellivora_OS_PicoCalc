@@ -1,10 +1,10 @@
-# About Mellivora PicoCalc
+# About Pico/OS
 
-Mellivora PicoCalc is a compact shell-based operating environment for the Clockwork PicoCalc using Raspberry Pi Pico, Pico 2, and Pico 2W boards. It turns the device into a tiny portable workstation with a filesystem, editor, planner, journal, notes, simple programming tools, and lightweight games.
+Pico/OS is a compact shell-based operating environment for the Clockwork PicoCalc using Raspberry Pi Pico, Pico 2, and Pico 2W boards. It turns the device into a tiny portable workstation with a filesystem, editor, planner, journal, notes, simple programming tools, and lightweight games.
 
 ## Short GitHub About Text
 
-Mellivora PicoCalc is a handheld Pico, Pico 2, and Pico 2W shell environment with SD-backed apps, editors, built-in BASIC and Tiny C, WiFi networking (Pico 2W), and a practical productivity workflow.
+Pico/OS is a handheld Pico, Pico 2, and Pico 2W shell environment with SD-backed apps, editors, built-in BASIC and Tiny C, WiFi networking (Pico 2W), and a practical productivity workflow.
 
 ## Suggested GitHub Topics
 

@@ -1,4 +1,4 @@
-# Mellivora Hub
+# Pico/OS Hub
 
 A package catalogue that runs on GitHub, with no server to operate.
 
@@ -13,7 +13,7 @@ test_hub.py  indexer + gallery tests, including the C cross-check
 ## How publishing works
 
 1. A developer creates a repository from [`template/`](template) and adds
-   the **`mellivora-app`** topic.
+   the **`picoos-app`** topic.
 2. Tagging `v1.0.0` runs that repository's own workflow: it builds
    `NAME.mapp`, writes `NAME.mapp.sha256`, renders a screenshot with the
    simulator, and attaches all three to a GitHub release.
@@ -60,3 +60,5 @@ an unsigned entry disappears from `mpkg list` with no error message. The
 indexer and `validate()` enforce the same rules, and `test_hub.py` proves it
 by loading generated output through the firmware's own C parser via
 `mpkg_check`.
+
+Existing applications tagged `mellivora-app` continue to be discovered. New applications should use `picoos-app`.

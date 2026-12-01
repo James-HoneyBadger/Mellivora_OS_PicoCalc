@@ -53,9 +53,9 @@ jobs:
         run: |
           mkdir -p release
           VER="${GITHUB_REF_NAME}"
-          cp picocalc/build/mellivora_picocalc.uf2          release/mellivora_${VER}_pico.uf2
-          cp picocalc/build-pico2/mellivora_picocalc_pico2.uf2  release/mellivora_${VER}_pico2.uf2
-          cp picocalc/build-pico2w/mellivora_picocalc_pico2w.uf2 release/mellivora_${VER}_pico2w.uf2
+          cp picocalc/build/PicoOS.uf2          release/PicoOS_${VER}_pico.uf2
+          cp picocalc/build-pico2/PicoOS_pico2.uf2  release/PicoOS_${VER}_pico2.uf2
+          cp picocalc/build-pico2w/PicoOS_pico2w.uf2 release/PicoOS_${VER}_pico2w.uf2
           cp build/sd_starter_pack.zip                       release/sd_starter_pack.zip
           (cd release && sha256sum *.uf2 *.zip > SHA256SUMS)
           ls -la release
@@ -63,7 +63,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Mellivora OS ${{ github.ref_name }}
+          name: Pico/OS ${{ github.ref_name }}
           draft: true
           prerelease: false
           generate_release_notes: true

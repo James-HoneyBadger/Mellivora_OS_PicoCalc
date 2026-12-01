@@ -1,6 +1,6 @@
 # Modernization Program
 
-This document defines the operating model for the Mellivora PicoCalc modernization effort.
+This document defines the operating model for the Pico/OS modernization effort.
 
 ## Scope
 

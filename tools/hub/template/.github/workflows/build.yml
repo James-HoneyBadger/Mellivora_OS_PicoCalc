@@ -5,7 +5,7 @@
 #   NAME.mapp.sha256    its digest (the Hub indexer prefers this sidecar)
 #   screenshot.png      the app's first frame, rendered by the simulator
 #
-# The Hub indexer finds the repository through the `mellivora-app` topic and
+# The Hub indexer finds the repository through the `picoos-app` topic and
 # reads the release, so nothing else needs configuring.
 
 name: build
@@ -29,15 +29,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             gcc-arm-none-eabi libnewlib-arm-none-eabi zlib1g-dev
 
-      - name: Fetch the Mellivora SDK
+      - name: Fetch the Pico/OS SDK
         run: |
-          git clone --depth 1 https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc.git .mellivora
+          git clone --depth 1 https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc.git .PicoOS
 
       - name: Build the app
-        run: make MELLIVORA=.mellivora release
+        run: make PICOOS=.PicoOS release
 
       - name: Render a screenshot with the simulator
-        run: make MELLIVORA=.mellivora sim
+        run: make PICOOS=.PicoOS sim
 
       - name: Verify the artifact is a valid .mapp
         run: |

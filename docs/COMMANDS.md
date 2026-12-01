@@ -41,7 +41,7 @@ For the user-friendly tour, see [USER_GUIDE.md](USER_GUIDE.md).
 | `battery`                  | Show battery percentage and charging state             |
 | `backlight N`              | Set display/keyboard backlight level                   |
 | `echo TEXT`                | Print text                                             |
-| `id`                       | Always prints `mellivora`                              |
+| `id`                       | Always prints `picoos`                              |
 | `true` / `false`           | Exit status helpers (for scripts)                      |
 | `lock`                     | Screen lock with a 4-digit PIN (not encryption)         |
 | `screenshot [file]`        | Save current LCD text cells to a file                  |
@@ -221,7 +221,7 @@ The index is cached at `/apps/repo.json` and re-read on every command, so
 #### Community hub
 
 `tools/hub/` builds such an index from GitHub without any server: app
-repositories tagged with the `mellivora-app` topic are discovered, their
+repositories tagged with the `picoos-app` topic are discovered, their
 release assets indexed, and the result published to Pages. Point a device at
 it with `mpkg repo https://<owner>.github.io/<repo>/index.json`.
 

@@ -178,7 +178,7 @@ void app_calc(const char *arg) {
         print_line(out);
         return;
     }
-    print_line("Mellivora calc");
+    print_line("Pico/OS calc");
     print_line("Enter EXPR or NAME = EXPR. Commands: vars, clear, exit");
     while (1) {
         char line[APP_TOKEN_MAX];
@@ -203,7 +203,7 @@ static const char *sample_body(const char *name, const char **default_path, cons
     if (ci_eq(name, "hello.bas") || ci_eq(name, "hello") || ci_eq(name, "basic-hello")) {
         if (default_path) *default_path = "HELLO.BAS";
         if (kind) *kind = "basic";
-        return "10 PRINT \"HELLO FROM MELLIVORA\"\n"
+        return "10 PRINT \"HELLO FROM PICOOS\"\n"
                "20 LET A = 5\n"
                "30 PRINT A * A\n"
                "40 END\n";
@@ -320,7 +320,7 @@ static const char *sample_body(const char *name, const char **default_path, cons
         return "# Example startup script. Run with: script STARTUP.SH\n"
                "# For automatic startup use /PROFILE.CFG or:\n"
                "#   settings autorun STARTUP.SH\n"
-               "echo Welcome to Mellivora OS\n"
+               "echo Welcome to Pico/OS\n"
                "date\n"
                "df\n"
                "echo Type  help  for commands\n";
@@ -1333,7 +1333,7 @@ void app_basic(const char *arg) {
         return;
     }
 
-    print_line("Mellivora BASIC for PicoCalc");
+    print_line("Pico/OS BASIC for PicoCalc");
     print_line("Commands: RUN, LIST, NEW, PRINT, LET, INPUT, IF/THEN, FOR/NEXT,");
     print_line("          GOTO, GOSUB, RETURN, CLS, RANDOMIZE, END, BYE");
     print_line("Graphics: GR [N], TEXT, PSET, LINE, RECT, FRECT, CIRCLE, FCIRCLE,");
@@ -1630,7 +1630,7 @@ void app_tinyc(const char *arg) {
         return;
     }
 
-    print_line("Mellivora Tiny C for PicoCalc");
+    print_line("Pico/OS Tiny C for PicoCalc");
     print_line("Type help for syntax, vars to inspect state, clear to reset, and exit to leave.");
     while (!g_tinyc_env.stop) {
         char line[APP_TOKEN_MAX];

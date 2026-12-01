@@ -1,5 +1,5 @@
 /*
- * netapps.h — Network application commands for Mellivora OS PicoCalc
+ * netapps.h — Network application commands for Pico/OS
  *
  * Only available when PICO_CYW43_SUPPORTED is defined (Pico 2W).
  */

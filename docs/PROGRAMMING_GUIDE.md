@@ -1,10 +1,10 @@
-# Mellivora PicoCalc Programmer's Guide
+# Pico/OS Programmer's Guide
 
 This guide is for contributors who want to understand the firmware structure, extend the shell, port new utilities, or maintain the PicoCalc codebase safely.
 
 ## 1. Development Philosophy
 
-Mellivora PicoCalc is an embedded system first. The code is optimized for:
+Pico/OS is an embedded system first. The code is optimized for:
 
 - predictable memory use
 - bounded buffers
@@ -169,7 +169,7 @@ If a feature needs a large buffer, make the limit explicit and document the beha
 
 ## 9. UI and Interaction Conventions
 
-The best Mellivora PicoCalc tools:
+The best Pico/OS tools:
 
 - work entirely from the keyboard
 - show short command summaries or prompts

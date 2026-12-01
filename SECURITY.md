@@ -7,7 +7,7 @@ security fixes. Older releases may not receive backported fixes.
 
 ## Scope
 
-Mellivora PicoCalc is embedded firmware for RP2040- and RP2350-based
+Pico/OS is embedded firmware for RP2040- and RP2350-based
 PicoCalc hardware. The main security areas are:
 
 - memory safety in the shell and filesystem code
@@ -18,7 +18,7 @@ PicoCalc hardware. The main security areas are:
 
 ## Trust model
 
-Mellivora is a single-address-space hobby OS. The RP2040 and RP2350 have no
+Pico/OS is a single-address-space hobby OS. The RP2040 and RP2350 have no
 memory-management unit, so there is no process isolation:
 
 - **Native `.mapp` modules run with the same privileges as the firmware.**

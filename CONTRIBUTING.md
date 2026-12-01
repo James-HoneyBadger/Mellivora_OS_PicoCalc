@@ -1,4 +1,4 @@
-# Contributing to Mellivora_OS_PicoCalc
+# Contributing to PicoOS
 
 This independently maintained project welcomes small, verifiable improvements. No support or review timetable is promised.
 

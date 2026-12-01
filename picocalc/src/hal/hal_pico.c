@@ -1,5 +1,5 @@
 /*
- * hal_pico.c — Production HAL implementation for Mellivora PicoCalc.
+ * hal_pico.c — Production HAL implementation for Pico/OS.
  *
  * Wires the abstract hal_ops_t table to the concrete Pico SDK drivers
  * (lcd.c, kbd.c, fat.c, syscall.c, console.c, audio.c). This file is the

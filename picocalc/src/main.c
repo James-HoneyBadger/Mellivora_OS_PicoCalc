@@ -1,10 +1,9 @@
 #include "core/textutil.h"
 /*
- * main.c — Mellivora OS PicoCalc runtime
+ * main.c — Pico/OS runtime
  *
  * Bootstraps all PicoCalc hardware, then enters PicoLair — a shell loop
- * that mirrors the Mellivora HB Lair command set as closely as the
- * RP2040 platform allows.
+ * originally inspired by the Mellivora HB Lair command set.
  *
  * Hardware driven here:
  *   - ILI9488 320x320 LCD via SPI1 (lcd.c)
@@ -98,7 +97,7 @@ static void rm_recurse(const char *path);
 
 #define BANNER \
     "\n" \
-    "  Mellivora OS v" MELLIVORA_VERSION "\n" \
+    "  Pico/OS v" PICOOS_VERSION "\n" \
     "  ====================================\n" \
     "  PicoCalc bare-metal UNIX shell\n" \
     "  Built: " __DATE__ "\n" \
@@ -876,7 +875,7 @@ static void cmd_help(const char *arg) {
 
     /* ---- Top-level overview ---- */
     if (!*topic) {
-        out_role(UI_ACCENT, "Mellivora OS " MELLIVORA_VERSION);
+        out_role(UI_ACCENT, "Pico/OS " PICOOS_VERSION);
         out_str("  command overview\n");
         out_role(UI_MUTED, "Use  man TOPIC  for details on any command.\n\n");
         out_role(UI_MUTED, "Search commands with: help -k KEYWORD\n\n");
@@ -1054,11 +1053,11 @@ static void cmd_help(const char *arg) {
 static void cmd_uname(const char *arg) {
     bool all = (arg && (*arg == 'a' || strstr(arg, "-a")));
 #ifdef PICO_CYW43_SUPPORTED
-    out_str("Mellivora OS v" MELLIVORA_VERSION " - PicoCalc target (RP2350 + CYW43 WiFi)\n");
+    out_str("Pico/OS v" PICOOS_VERSION " - PicoCalc target (RP2350 + CYW43 WiFi)\n");
 #elif defined(PICO_RP2350A) || defined(PICO_RP2350)
-    out_str("Mellivora OS v" MELLIVORA_VERSION " - PicoCalc target (RP2350)\n");
+    out_str("Pico/OS v" PICOOS_VERSION " - PicoCalc target (RP2350)\n");
 #else
-    out_str("Mellivora OS v" MELLIVORA_VERSION " - PicoCalc target (RP2040)\n");
+    out_str("Pico/OS v" PICOOS_VERSION " - PicoCalc target (RP2040)\n");
 #endif
     if (!all) return;
     out_fmt("  LCD:  ILI9488 %dx%d via SPI1\n", LCD_WIDTH, LCD_HEIGHT);
@@ -1072,9 +1071,9 @@ static void cmd_uname(const char *arg) {
 }
 
 static void cmd_version(void) {
-    out_str("Mellivora OS v" MELLIVORA_VERSION "\n");
+    out_str("Pico/OS v" PICOOS_VERSION "\n");
     out_str("Built: " __DATE__ " " __TIME__ "\n");
-    out_str("https://github.com/" MELLIVORA_REPOSITORY "\n");
+    out_str("https://github.com/" PICOOS_REPOSITORY "\n");
 }
 
 static void cmd_uptime(void) {
@@ -1171,7 +1170,7 @@ static void cmd_sysinfo(void) {
     watchdog_update();
     runtime_metrics_t stats;
     metrics_snapshot(&stats);
-    out_str("  Mellivora OS v" MELLIVORA_VERSION " diagnostics\n");
+    out_str("  Pico/OS v" PICOOS_VERSION " diagnostics\n");
     out_str("  --------------------------------------\n");
 #if defined(PICO_CYW43_SUPPORTED)
     out_str("  Platform: RP2350 + CYW43 (Pico 2W)\n");
@@ -3106,7 +3105,7 @@ static void _run_screensaver(void) {
     lcd_cursor_enable(false, false);
     lcd_cls(LCD_BLACK);
 
-    const char *word = "Mellivora";
+    const char *word = "Pico/OS";
     int wx = (int)strlen(word) * LCD_CHAR_W;
     int wy = LCD_CHAR_H;
     int x = 0, y = 0;
@@ -3219,18 +3218,18 @@ int main(void) {
 #else
         "Pico";
 #endif
-    lcd_splash_show(MELLIVORA_VERSION, target_name, 10);
+    lcd_splash_show(PICOOS_VERSION, target_name, 10);
     kbd_set_backlight(255);
 
     /* Match the official PicoCalc boot flow: give the SD card time to settle. */
     sleep_ms(1200);
-    lcd_splash_show(MELLIVORA_VERSION, target_name, 40);
+    lcd_splash_show(PICOOS_VERSION, target_name, 40);
 
     puts("BOOT: SD init");
     sd_result_t sd_r = sd_init();
     puts("BOOT: SD init returned");
     if (sd_r == SD_OK) {
-        lcd_splash_show(MELLIVORA_VERSION, target_name, 60);
+        lcd_splash_show(PICOOS_VERSION, target_name, 60);
         dmesg_log("SD: card initialized");
         if (fat_mount() == FAT_OK) {
             _fat_mounted = true;
@@ -3246,20 +3245,20 @@ int main(void) {
             cwd_restore();
             clock_restore();
             hist_load();
-            lcd_splash_show(MELLIVORA_VERSION, target_name, 90);
+            lcd_splash_show(PICOOS_VERSION, target_name, 90);
         } else {
             puts("SD: FAT mount failed");
             dmesg_log("FAT: mount failed");
-            lcd_splash_show(MELLIVORA_VERSION, target_name, 70);
+            lcd_splash_show(PICOOS_VERSION, target_name, 70);
         }
     } else {
         puts("SD: card not detected");
         dmesg_log("SD: card not detected");
-        lcd_splash_show(MELLIVORA_VERSION, target_name, 50);
+        lcd_splash_show(PICOOS_VERSION, target_name, 50);
     }
 
     sleep_ms(300);
-    lcd_splash_show(MELLIVORA_VERSION, target_name, 100);
+    lcd_splash_show(PICOOS_VERSION, target_name, 100);
     sleep_ms(200);
 
     ui_theme_defer_paint(false);
@@ -3267,7 +3266,7 @@ int main(void) {
     lcd_cls(ui_color(UI_BG));
     printf("\x1b[2J\x1b[H");
     out_str(BANNER);
-#ifdef MELLIVORA_SD_READ_ONLY
+#ifdef PICOOS_SD_READ_ONLY
     if (_fat_mounted) out_str("  SD recovery: read-only.\n\n");
 #else
     if (_fat_mounted) out_str("  SD write-test candidate.\n\n");

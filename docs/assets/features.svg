@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 320" width="880" height="320" role="img" aria-labelledby="ftitle fdesc">
-  <title id="ftitle">Mellivora PicoCalc feature overview</title>
+  <title id="ftitle">Pico/OS feature overview</title>
   <desc id="fdesc">Feature groups: shell and storage, languages, apps, hardware workbench, networking, and packaging.</desc>
   <defs>
     <linearGradient id="bar" x1="0" y1="0" x2="1" y2="0">

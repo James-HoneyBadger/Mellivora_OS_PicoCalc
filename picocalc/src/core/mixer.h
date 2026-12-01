@@ -1,6 +1,6 @@
 #pragma once
 /*
- * core/mixer.h — 4-voice sample mixer for the Mellivora audio layer.
+ * core/mixer.h — 4-voice sample mixer for the Pico/OS audio layer.
  *
  * Pure logic: no PWM, no interrupts, no SDK. The firmware calls
  * mixer_sample() from a periodic timer and writes the result to the PWM

@@ -1,6 +1,6 @@
 # Quick Start
 
-This page gets a Clockwork PicoCalc running Mellivora PicoCalc. Use
+This page gets a Clockwork PicoCalc running Pico/OS. Use
 [INSTALL.md](INSTALL.md) for detailed setup and troubleshooting, or
 [USER_GUIDE.md](USER_GUIDE.md) for day-to-day usage.
 

@@ -1,5 +1,5 @@
 /*
- * apps/app_mpkg.c — mpkg, the Mellivora package manager.
+ * apps/app_mpkg.c — mpkg, the Pico/OS package manager.
  *
  * Fetches a JSON repository index over certificate-verified HTTPS, verifies
  * each artifact against its SHA-256 digest, and installs it onto the SD card:
@@ -44,8 +44,8 @@
 #define MPKG_HTTP_TIMEOUT  20000
 
 /* Configured at build time; `mpkg repo` can override it on the card. */
-#ifndef MELLIVORA_MPKG_REPO
-#define MELLIVORA_MPKG_REPO ""
+#ifndef PICOOS_MPKG_REPO
+#define PICOOS_MPKG_REPO ""
 #endif
 
 typedef struct {
@@ -240,12 +240,12 @@ static void mpkg_repo_url(char *out, size_t cap) {
             line = next;
         }
     }
-    copy_cstr(out, cap, MELLIVORA_MPKG_REPO);
+    copy_cstr(out, cap, PICOOS_MPKG_REPO);
 }
 
 static bool mpkg_save_repo(const char *url) {
     char buf[320];
-    int n = snprintf(buf, sizeof buf, "# Mellivora mpkg configuration\nREPO=%s\n", url);
+    int n = snprintf(buf, sizeof buf, "# Pico/OS mpkg configuration\nREPO=%s\n", url);
     if (n < 0 || (size_t)n >= sizeof buf) return false;
     return sys_fwrite(MPKG_CONFIG_PATH, buf, (uint32_t)n) >= 0;
 }
@@ -781,7 +781,7 @@ void app_mpkg(const char *arg) {
 void app_mpkg(const char *arg) {
     (void)arg;
     ui_error("mpkg", "needs the Pico 2 W firmware (Wi-Fi + TLS)");
-    ui_line(UI_MUTED, "  Build/flash mellivora_*_pico2w.uf2 to install packages.");
+    ui_line(UI_MUTED, "  Build/flash PicoOS_*_pico2w.uf2 to install packages.");
 }
 
 #endif /* PICO_CYW43_SUPPORTED */

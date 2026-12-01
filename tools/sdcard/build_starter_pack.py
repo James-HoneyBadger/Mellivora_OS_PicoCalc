@@ -46,7 +46,7 @@ def project_version() -> str:
 
 
 def readme_text(version: str) -> str:
-    return f"""Mellivora OS {version} - SD card starter pack
+    return f"""Pico/OS {version} - SD card starter pack
 =================================================
 
 Copy the contents of this archive to the root of a FAT16 or FAT32
@@ -190,7 +190,7 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-    print(f"Building SD starter pack for Mellivora {args.version} at {stamp}")
+    print(f"Building SD starter pack for Pico/OS {args.version} at {stamp}")
     return build(args.out, args.version)
 
 

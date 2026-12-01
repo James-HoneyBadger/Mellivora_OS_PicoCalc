@@ -1,5 +1,5 @@
 /*
- * net.c — Network layer for Mellivora OS PicoCalc (Pico 2W)
+ * net.c — Network layer for Pico/OS (Pico 2W)
  *
  * WiFi + lwIP networking: connect/scan/ping/DNS/NTP/TCP/HTTP.
  * Only compiled when PICO_CYW43_SUPPORTED is defined.
@@ -616,7 +616,7 @@ static int _net_http_get_impl(const char *host, uint16_t port, const char *path,
     char req[512];
     int rlen = snprintf(req, sizeof req,
         "GET %s HTTP/1.0\r\nHost: %s\r\nConnection: close\r\n"
-        "User-Agent: MellivoraOS/1.0\r\n\r\n", path, host);
+        "User-Agent: PicoOS/1.0\r\n\r\n", path, host);
     /* Reject a request line that did not fit: snprintf returns the length it
        would have written, so a value >= sizeof req means the buffer was
        truncated and sending that many bytes would read past the stack. */
@@ -702,7 +702,7 @@ static int _net_https_fetch_impl(const char *host, uint16_t port, const char *pa
 
     if (mbedtls_platform_set_time(_net_wall_time) != 0) goto cleanup;
     if (mbedtls_ctr_drbg_seed(&drbg, mbedtls_entropy_func, &entropy,
-                              (const unsigned char *)"Mellivora HTTPS", 15) != 0)
+                              (const unsigned char *)"Pico/OS HTTPS", sizeof("Pico/OS HTTPS") - 1) != 0)
         goto cleanup;
     if (mbedtls_x509_crt_parse(&ca, (const unsigned char *)ca_pem, ca_len + 1) != 0)
         goto cleanup;
@@ -731,7 +731,7 @@ static int _net_https_fetch_impl(const char *host, uint16_t port, const char *pa
     char req[512];
     int req_len = snprintf(req, sizeof req,
         "GET %s HTTP/1.0\r\nHost: %s\r\nConnection: close\r\n"
-        "User-Agent: MellivoraOS/1.0\r\n\r\n", path, host);
+        "User-Agent: PicoOS/1.0\r\n\r\n", path, host);
     if (req_len <= 0 || (size_t)req_len >= sizeof req) goto cleanup;
 
     size_t sent = 0;

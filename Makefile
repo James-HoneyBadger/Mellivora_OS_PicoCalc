@@ -1,5 +1,5 @@
 #
-# Mellivora PicoCalc Build System
+# Pico/OS Build System
 #
 # Root build entry for the Raspberry Pi Pico and Pico 2 Clockwork PicoCalc targets.
 #
@@ -11,8 +11,8 @@ PICO_BUILD_DIR ?= $(PICO_DIR)/build
 PICO_BOARD ?= pico
 PICO_PLATFORM ?= rp2040
 PICO_UF2_FAMILY ?= rp2040
-PICO_ELF = $(PICO_BUILD_DIR)/mellivora_picocalc.elf
-PICO_UF2 = $(PICO_BUILD_DIR)/mellivora_picocalc.uf2
+PICO_ELF = $(PICO_BUILD_DIR)/PicoOS.elf
+PICO_UF2 = $(PICO_BUILD_DIR)/PicoOS.uf2
 PICOTOOL = $(PICO_BUILD_DIR)/_deps/picotool/picotool
 
 .PHONY: all all-targets picocalc picocalc-pico2 pico2 picocalc-pico2w pico2w picocalc-sdk picocalc-config picocalc-build picocalc-uf2 picocalc-clean picocalc-pico2-clean picocalc-pico2w-clean baseline-report doc-consistency-check command-registry-report command-registry-check quality-check test lint format-check size-report size-baseline size-gate starter-pack flasher-check sim sim-check mdev-test hub-test hub-index clean
@@ -37,8 +37,8 @@ picocalc-pico2: PICO_BOARD = pico2
 picocalc-pico2: PICO_PLATFORM = rp2350
 picocalc-pico2: PICO_UF2_FAMILY = rp2350-arm-s
 picocalc-pico2: PICO_BUILD_DIR = $(PICO_DIR)/build-pico2
-picocalc-pico2: PICO_ELF = $(PICO_BUILD_DIR)/mellivora_picocalc.elf
-picocalc-pico2: PICO_UF2 = $(PICO_BUILD_DIR)/mellivora_picocalc_pico2.uf2
+picocalc-pico2: PICO_ELF = $(PICO_BUILD_DIR)/PicoOS.elf
+picocalc-pico2: PICO_UF2 = $(PICO_BUILD_DIR)/PicoOS_pico2.uf2
 picocalc-pico2: PICOTOOL = $(PICO_BUILD_DIR)/_deps/picotool/picotool
 picocalc-pico2: picocalc-sdk picocalc-config picocalc-build picocalc-uf2
 	@echo "=== PicoCalc Pico 2 UF2 ready ==="
@@ -50,8 +50,8 @@ picocalc-pico2w: PICO_BOARD = pico2_w
 picocalc-pico2w: PICO_PLATFORM = rp2350
 picocalc-pico2w: PICO_UF2_FAMILY = rp2350-arm-s
 picocalc-pico2w: PICO_BUILD_DIR = $(PICO_DIR)/build-pico2w
-picocalc-pico2w: PICO_ELF = $(PICO_BUILD_DIR)/mellivora_picocalc.elf
-picocalc-pico2w: PICO_UF2 = $(PICO_BUILD_DIR)/mellivora_picocalc_pico2w.uf2
+picocalc-pico2w: PICO_ELF = $(PICO_BUILD_DIR)/PicoOS.elf
+picocalc-pico2w: PICO_UF2 = $(PICO_BUILD_DIR)/PicoOS_pico2w.uf2
 picocalc-pico2w: PICOTOOL = $(PICO_BUILD_DIR)/_deps/picotool/picotool
 picocalc-pico2w: picocalc-sdk picocalc-config picocalc-build picocalc-uf2
 	@echo "=== PicoCalc Pico 2W (WiFi) UF2 ready ==="
@@ -121,9 +121,9 @@ size-report:
 
 size-baseline:
 	@echo "=== Updating committed size baselines ==="
-	@test -f picocalc/build/mellivora_picocalc.elf || { echo "Missing Pico ELF; run 'make all-targets' first"; exit 1; }
-	@test -f picocalc/build-pico2/mellivora_picocalc.elf || { echo "Missing Pico 2 ELF; run 'make all-targets' first"; exit 1; }
-	@test -f picocalc/build-pico2w/mellivora_picocalc.elf || { echo "Missing Pico 2 W ELF; run 'make all-targets' first"; exit 1; }
+	@test -f picocalc/build/PicoOS.elf || { echo "Missing Pico ELF; run 'make all-targets' first"; exit 1; }
+	@test -f picocalc/build-pico2/PicoOS.elf || { echo "Missing Pico 2 ELF; run 'make all-targets' first"; exit 1; }
+	@test -f picocalc/build-pico2w/PicoOS.elf || { echo "Missing Pico 2 W ELF; run 'make all-targets' first"; exit 1; }
 	@chmod +x tools/quality/size_baseline.sh
 	@tools/quality/size_baseline.sh reports --update-baseline
 

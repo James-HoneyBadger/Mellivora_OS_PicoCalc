@@ -4,17 +4,17 @@
 #   make sim        -> run here, screenshot in shots/
 #   make release    -> build/NAME.mapp plus its .sha256 sidecar
 #
-# MELLIVORA points at a Mellivora checkout:
-#   make MELLIVORA=/path/to/Mellivora_OS_PicoCalc
+# PICOOS points at a Pico/OS checkout:
+#   make PICOOS=/path/to/PicoOS
 
-MELLIVORA ?= ../Mellivora_OS_PicoCalc
-SDK := $(MELLIVORA)/tools/sdk
-SIM := $(MELLIVORA)/tools/sim
+PICOOS ?= ../PicoOS
+SDK := $(PICOOS)/tools/sdk
+SIM := $(PICOOS)/tools/sim
 BUILD := build
 
-_pkg_name  := $(shell sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' mellivora.json)
-_pkg_title := $(shell sed -n 's/.*"title"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' mellivora.json)
-_pkg_entry := $(shell sed -n 's/.*"entry"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' mellivora.json)
+_pkg_name  := $(shell sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' PicoOS.json)
+_pkg_title := $(shell sed -n 's/.*"title"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' PicoOS.json)
+_pkg_entry := $(shell sed -n 's/.*"entry"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' PicoOS.json)
 
 NAME ?= $(_pkg_name)
 TITLE ?= $(_pkg_title)
@@ -47,8 +47,8 @@ release: all
 
 check:
 	@test -f $(SDK)/Makefile || { \
-		echo "MELLIVORA does not point at a Mellivora checkout ($(MELLIVORA))"; \
-		echo "clone it, then re-run: make MELLIVORA=/path/to/Mellivora_OS_PicoCalc"; \
+		echo "PICOOS does not point at a Pico/OS checkout ($(PICOOS))"; \
+		echo "clone it, then re-run: make PICOOS=/path/to/PicoOS"; \
 		exit 1; }
 
 clean:

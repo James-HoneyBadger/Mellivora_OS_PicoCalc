@@ -53,11 +53,11 @@ def main():
         os.write(fd, b"\r")
         read_until(fd, args.ready_marker.encode("utf-8"), args.startup_timeout)
 
-        run_check(fd, "echo MELLIVORA_SMOKE_OK", b"MELLIVORA_SMOKE_OK",
+        run_check(fd, "echo PICOOS_SMOKE_OK", b"PICOOS_SMOKE_OK",
                   args.timeout, occurrences=2)
         run_check(fd, "help -k planner", b"planner", args.timeout, occurrences=2)
         run_check(fd, "sdcheck", b"sdcheck:", args.timeout)
-        run_check(fd, "date; echo MELLIVORA_DATE_SMOKE", b"MELLIVORA_DATE_SMOKE",
+        run_check(fd, "date; echo PICOOS_DATE_SMOKE", b"PICOOS_DATE_SMOKE",
                   args.timeout, occurrences=2)
     finally:
         os.close(fd)

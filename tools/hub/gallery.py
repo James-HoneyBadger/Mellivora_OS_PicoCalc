@@ -114,7 +114,7 @@ PAGE = """<!doctype html>
 <footer>
   Generated from <code>index.json</code> — the same file the PicoCalc
   package manager reads. Repositories opt in with the
-  <code>mellivora-app</code> topic.
+  <code>picoos-app</code> topic.
 </footer>
 </body>
 </html>
@@ -123,11 +123,11 @@ PAGE = """<!doctype html>
 
 def render(index, title=None):
     packages = index.get("packages", [])
-    title = title or index.get("name") or "Mellivora packages"
+    title = title or index.get("name") or "Pico/OS packages"
     cards = "\n".join(_card(entry) for entry in packages)
     if not cards:
         cards = ('<p class="empty">No packages yet. Add the '
-                 '<code>mellivora-app</code> topic to your app repository '
+                 '<code>picoos-app</code> topic to your app repository '
                  'and tag a release.</p>')
     return PAGE.format(title=html.escape(title), count=len(packages), cards=cards)
 

@@ -1,4 +1,4 @@
-# Mellivora OS Architecture
+# Pico/OS Architecture
 
 A single-image, bare-metal C11 firmware for the Clockwork PicoCalc. All builds
 use Core 1 for background services; RP2350 builds provide more SRAM for the
@@ -388,7 +388,7 @@ curve over a centred axis cross.
 `tools/hub/` turns GitHub into the package registry, so there is no server to
 run or pay for:
 
-- `indexer.py` discovers repositories with the `mellivora-app` topic, reads
+- `indexer.py` discovers repositories with the `picoos-app` topic, reads
   each latest release, and emits the same `index.json` schema `mpkg` already
   parses. Digests come from a published `.sha256` sidecar when present and
   from hashing the artifact otherwise, because `core/mpkg.c` rejects an entry

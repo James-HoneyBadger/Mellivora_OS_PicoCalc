@@ -1,6 +1,6 @@
-# Mellivora PicoCalc Firmware
+# Pico/OS Firmware
 
-This directory contains the active firmware implementation for Mellivora on PicoCalc-class hardware, supporting RP2040 (Pico), RP2350 (Pico 2), and RP2350 + CYW43 (Pico 2W) boards.
+This directory contains the active firmware implementation for Pico/OS on PicoCalc-class hardware, supporting RP2040 (Pico), RP2350 (Pico 2), and RP2350 + CYW43 (Pico 2W) boards.
 
 ## Firmware capabilities
 
@@ -26,7 +26,7 @@ make picocalc
 Main output image:
 
 ```text
-picocalc/build/mellivora_picocalc.uf2
+picocalc/build/PicoOS.uf2
 ```
 
 ## Runtime experience

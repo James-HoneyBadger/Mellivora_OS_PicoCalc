@@ -1,5 +1,5 @@
 /*
- * netapps.c — Network utilities and programs for Mellivora OS PicoCalc
+ * netapps.c — Network utilities and programs for Pico/OS
  *
  * Only compiled when PICO_CYW43_SUPPORTED is defined (Pico 2W).
  * All commands are prefixed net_app_ and registered in the main dispatch.
@@ -701,7 +701,7 @@ void net_app_irc(const char *arg) {
 
     char server[64] = "irc.libera.chat";
     uint16_t port = 6667;
-    char nick[16] = "mellivora";
+    char nick[16] = "picoos";
     char channel[32] = "";
 
     /* Parse: irc [server [#channel [nick]]] */
@@ -738,7 +738,7 @@ void net_app_irc(const char *arg) {
     char cmd[640];
     snprintf(cmd, sizeof cmd, "NICK %s\r\n", nick);
     net_tcp_send(conn, cmd, strlen(cmd));
-    snprintf(cmd, sizeof cmd, "USER %s 0 * :Mellivora IRC\r\n", nick);
+    snprintf(cmd, sizeof cmd, "USER %s 0 * :Pico/OS IRC\r\n", nick);
     net_tcp_send(conn, cmd, strlen(cmd));
 
     /* Join channel if specified */

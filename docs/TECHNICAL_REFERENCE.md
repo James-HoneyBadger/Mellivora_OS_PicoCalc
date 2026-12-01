@@ -1,6 +1,6 @@
-# Mellivora PicoCalc Technical Reference
+# Pico/OS Technical Reference
 
-This document describes the firmware architecture, subsystem boundaries, runtime flow, persistence model, and current command surface for Mellivora PicoCalc.
+This document describes the firmware architecture, subsystem boundaries, runtime flow, persistence model, and current command surface for Pico/OS.
 
 ## 1. Hardware Target
 
@@ -295,19 +295,19 @@ can use the full capacity simultaneously.
 The normal firmware output is:
 
 ```text
-picocalc/build/mellivora_picocalc.uf2
+picocalc/build/PicoOS.uf2
 ```
 
 For Pico 2 (RP2350):
 
 ```text
-picocalc/build-pico2/mellivora_picocalc_pico2.uf2
+picocalc/build-pico2/PicoOS_pico2.uf2
 ```
 
 For Pico 2W (RP2350 with WiFi):
 
 ```text
-picocalc/build-pico2w/mellivora_picocalc_pico2w.uf2
+picocalc/build-pico2w/PicoOS_pico2w.uf2
 ```
 
 ## 14. Scope

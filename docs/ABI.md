@@ -1,4 +1,4 @@
-# Mellivora PicoCalc Application ABI
+# Pico/OS Application ABI
 
 This document is the normative contract for native `.mapp` applications. It
 is written directly from the verified implementation. The executable
@@ -45,7 +45,7 @@ Three version numbers are deliberately distinct. Do not conflate them.
 
 | Name | Where | Meaning | Current |
 | --- | --- | --- | --- |
-| Firmware version | `VERSION` (semver), `MAPP_FW_*` build defines | The Mellivora OS release. | `2.9.1` |
+| Firmware version | `VERSION` (semver), `MAPP_FW_*` build defines | The Pico/OS release. | `2.9.1` |
 | File format version | header `version` | The `.mapp` container layout. | `2` |
 | ABI version | header `abi_version`, API `version`, `MAPP_API_VERSION` | The import-table revision. | `3` |
 
