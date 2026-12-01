@@ -2,8 +2,7 @@
 /*
  * main.c — Pico/OS runtime
  *
- * Bootstraps all PicoCalc hardware, then enters PicoLair — a shell loop
- * originally inspired by the Mellivora HB Lair command set.
+ * Bootstraps all PicoCalc hardware, then enters the PicoLair shell.
  *
  * Hardware driven here:
  *   - ILI9488 320x320 LCD via SPI1 (lcd.c)

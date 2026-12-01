@@ -4,11 +4,6 @@
 
 **An independent Honey Badger operating environment for the Clockwork PicoCalc.**
 
-Formerly called Mellivora OS for PicoCalc, Pico/OS has grown into a distinct
-project with its own architecture, tools and development direction. It is not
-a reduced edition of the PC-class Mellivora OS. Existing firmware downloads,
-applications and SD-card data remain supported.
-
 Pico/OS is a compact, keyboard-driven firmware environment for the
 Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 (RP2350), and Pico 2 W (RP2350 with CYW43439 Wi-Fi).
@@ -48,7 +43,7 @@ are readable text on the card; protect it accordingly.
 
 ## Running on Real Hardware
 
-Original workbench photographs of the project before the Pico/OS rebrand. The menu and
+Original workbench photographs of the system in use. The menu and
 Tetris photographs have been rotated upright; no AI enhancement or simulated
 screen content has been added.
 

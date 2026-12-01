@@ -1,10 +1,10 @@
 # Changelog
 
-All notable changes to **Pico/OS** (formerly Mellivora OS for PicoCalc) are documented here.
+All notable changes to **Pico/OS** are documented here.
 
-## Unreleased — Pico/OS identity
+## Unreleased
 
-- Independent Pico/OS branding; PicoOS technical names for new builds and artifacts.
+- Pico/OS branding and PicoOS build artifacts.
 - Existing release assets, SD-card data formats and application ABI remain compatible.
 - GitHub repository rename and new firmware release are separate maintainer decisions.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
