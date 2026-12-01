@@ -16,7 +16,7 @@ Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 
 **Hardware review:** Pico 2 physical validation completed November 29, 2026. See [hardware validation and known limitations](docs/HARDWARE-VALIDATION.md). Other board variants are build-tested only for this baseline.
 
-**Stable download:** [v2.9.1](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/tag/v2.9.1). See the [changelog](docs/CHANGELOG.md) for release details.
+**Stable download:** [v2.9.1](https://github.com/James-HoneyBadger/PicoOS/releases/tag/v2.9.1). See the [changelog](docs/CHANGELOG.md) for release details.
 
 A shell, FAT-backed microSD storage, productivity apps, text and file
 utilities, three programming environments, creative tools, games, a hardware
@@ -57,7 +57,7 @@ screen content has been added.
 
 ### 1. Flash
 
-For the optional browser installer (currently source-only), download [its HTML file](https://raw.githubusercontent.com/James-HoneyBadger/Mellivora_OS_PicoCalc/main/docs/flasher/index.html) and open it locally in Chromium:
+For the optional browser installer (currently source-only), download [its HTML file](https://raw.githubusercontent.com/James-HoneyBadger/PicoOS/main/docs/flasher/index.html) and open it locally in Chromium:
 it validates the UF2 family, shows the SHA-256 digest, copies the file to a
 mounted `RPI-RP2` drive in Chromium browsers, and opens a serial console.
 
@@ -65,9 +65,9 @@ Or do it by hand:
 
 | Board | Firmware image |
 | --- | --- |
-| Pico (RP2040) | [v2.9.1 pico UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/mellivora_v2.9.1_pico.uf2) |
-| Pico 2 (RP2350) | [v2.9.1 pico2 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/mellivora_v2.9.1_pico2.uf2) |
-| Pico 2 W (RP2350 + Wi-Fi) | [v2.9.1 pico2w UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/mellivora_v2.9.1_pico2w.uf2) |
+| Pico (RP2040) | [v2.9.1 pico UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico.uf2) |
+| Pico 2 (RP2350) | [v2.9.1 pico2 UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico2.uf2) |
+| Pico 2 W (RP2350 + Wi-Fi) | [v2.9.1 pico2w UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico2w.uf2) |
 
 1. Disconnect the PicoCalc from USB.
 2. Hold **BOOTSEL** while reconnecting the USB cable.
@@ -75,12 +75,12 @@ Or do it by hand:
 4. Copy the matching UF2 to the drive and wait for the reboot.
 
 Newer images are attached to
-[GitHub Releases](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases)
+[GitHub Releases](https://github.com/James-HoneyBadger/PicoOS/releases)
 together with `SHA256SUMS`. The release also includes the optional SD card starter pack.
 
 ### 2. Prepare the SD card
 
-Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/sd_starter_pack.zip) (optional; a blank FAT card works), then copy its contents to
+Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/sd_starter_pack.zip) (optional; a blank FAT card works), then copy its contents to
 the root of a FAT16- or FAT32-formatted card. It provides:
 
 ```text

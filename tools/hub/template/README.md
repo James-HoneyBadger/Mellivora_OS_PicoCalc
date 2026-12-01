@@ -7,7 +7,7 @@ the package manager can find.
 ## Build and try it
 
 ```sh
-git clone https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc.git PicoOS
+git clone https://github.com/James-HoneyBadger/PicoOS.git PicoOS
 make PICOOS=PicoOS sim     # see it run here
 make PICOOS=PicoOS         # build/myapp.mapp
 ```
@@ -23,7 +23,7 @@ appears in the launcher.
 | `src/myapp.c` | The app itself - start with `mapp_main` |
 
 The ABI reference, including the graphics and audio calls this template
-uses, is [`tools/sdk/README.md`](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/blob/main/tools/sdk/README.md)
+uses, is [`tools/sdk/README.md`](https://github.com/James-HoneyBadger/PicoOS/blob/main/tools/sdk/README.md)
 in the Pico/OS repository.
 
 ## Publish

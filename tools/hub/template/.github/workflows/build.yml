@@ -31,7 +31,7 @@ jobs:
 
       - name: Fetch the Pico/OS SDK
         run: |
-          git clone --depth 1 https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc.git .PicoOS
+          git clone --depth 1 https://github.com/James-HoneyBadger/PicoOS.git .PicoOS
 
       - name: Build the app
         run: make PICOOS=.PicoOS release
