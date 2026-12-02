@@ -98,7 +98,7 @@ static void rm_recurse(const char *path);
     "\n" \
     "  Pico/OS v" PICOOS_VERSION "\n" \
     "  ====================================\n" \
-    "  PicoCalc bare-metal UNIX shell\n" \
+    "  RASH - Ratel Shell\n" \
     "  Built: " __DATE__ "\n" \
     "  Type 'help' to list commands.\n" \
     "\n"
@@ -875,7 +875,7 @@ static void cmd_help(const char *arg) {
     /* ---- Top-level overview ---- */
     if (!*topic) {
         out_role(UI_ACCENT, "Pico/OS " PICOOS_VERSION);
-        out_str("  command overview\n");
+        out_str("  RASH command overview\n");
         out_role(UI_MUTED, "Use  man TOPIC  for details on any command.\n\n");
         out_role(UI_MUTED, "Search commands with: help -k KEYWORD\n\n");
 

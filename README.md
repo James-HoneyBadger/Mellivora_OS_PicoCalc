@@ -20,9 +20,11 @@ Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 
 **Stable download:** [v2.9.1](https://github.com/James-HoneyBadger/PicoOS/releases/tag/v2.9.1). See the [changelog](docs/CHANGELOG.md) for release details.
 
-A shell, FAT-backed microSD storage, productivity apps, text and file
+RASH (Ratel Shell), FAT-backed microSD storage, productivity apps, text and file
 utilities, three programming environments, creative tools, games, a hardware
 workbench, and a verified package manager — in a single UF2 image.
+
+RASH is an independent UNIX-inspired command interpreter, not a UNIX or POSIX shell.
 
 ## Feature highlights
 
@@ -30,7 +32,7 @@ workbench, and a verified package manager — in a single UF2 image.
 
 | | |
 | --- | --- |
-| **Shell** | History, aliases, variables, tab completion, chaining, redirection, pipelines, wildcards, scripts, built-in help |
+| **RASH shell** | History, aliases, variables, tab completion, chaining, redirection, pipelines, wildcards, scripts, built-in help |
 | **Storage** | FAT16/FAT32 with VFAT long names, browsing, editing, hex inspection, recursive operations, RAM disk, verified backups |
 | **Languages** | BASIC, Tiny C subset, and Forth, each runnable from the shell, a script file, or the launcher |
 | **Apps** | Notes, todo, planner, journal, habits, bookmarks, paint, sprite editor, games, dashboard, launcher |

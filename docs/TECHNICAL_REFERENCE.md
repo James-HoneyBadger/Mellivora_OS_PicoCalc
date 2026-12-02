@@ -23,7 +23,7 @@ The active codebase lives under `picocalc/src/`.
 
 Key modules:
 
-- `main.c` — boot flow, shell core, built-ins, command dispatch, persistence
+- `main.c` — boot flow, RASH shell core, built-ins, command dispatch, persistence
 - `apps.c` — app registry and dispatch; implementations are split across `apps/app_*.c`
 - `apps/fs.c`, `apps/text.c`, and `apps/hex.c` — filesystem, text, and hex utilities
 - `apps/app_shared.c` and `apps/app_util.c` — shared app helpers

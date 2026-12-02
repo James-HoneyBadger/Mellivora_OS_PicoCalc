@@ -16,7 +16,7 @@ Use this page for command syntax at a glance. The
 | `!!` | Re-run last command |
 | `!N` | Re-run history entry N |
 
-## Shell Features
+## RASH Shell Features
 
 | Feature | Syntax | Example |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-# Command Reference
+# RASH Command Reference
 
 This is the canonical reference for all built-in commands and apps.
 For the user-friendly tour, see [USER_GUIDE.md](USER_GUIDE.md).

@@ -4,6 +4,8 @@ All notable changes to **Pico/OS** are documented here.
 
 ## Unreleased
 
+- Name the native command interpreter RASH (Ratel Shell); update startup banner, help and documentation without changing command semantics.
+
 - Pico/OS branding and PicoOS build artifacts.
 - Existing release assets, SD-card data formats and application ABI remain compatible.
 - GitHub repository rename and new firmware release are separate maintainer decisions.

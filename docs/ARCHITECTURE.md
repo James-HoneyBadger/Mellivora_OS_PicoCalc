@@ -5,6 +5,8 @@ use Core 1 for background services; RP2350 builds provide more SRAM for the
 heap and RAM disk. Hardware interfaces include the LCD, keyboard controller,
 SD card, and (on Pico 2 W) Wi-Fi.
 
+RASH (Ratel Shell) is the native, UNIX-inspired command interpreter. It runs within the bare-metal firmware, not a UNIX or POSIX process environment.
+
 ## Boot Flow
 
 ```text

@@ -1,6 +1,6 @@
 # Pico/OS User Guide
 
-This guide explains everyday use of Pico/OS. It is aimed at users who want to work directly from the built-in shell and apps.
+This guide explains everyday use of Pico/OS. It is aimed at users who want to work directly from RASH (Ratel Shell) and the built-in apps.
 
 ## 1. What Pico/OS Is
 

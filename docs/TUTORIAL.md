@@ -4,7 +4,7 @@ This tutorial walks through a realistic first session on Pico/OS. By the end, yo
 
 ## 1. Boot the Device
 
-After flashing the firmware, boot the device normally. You should see the shell prompt.
+After flashing the firmware, boot the device normally. You should see the RASH shell prompt.
 
 Start by checking the basics:
 

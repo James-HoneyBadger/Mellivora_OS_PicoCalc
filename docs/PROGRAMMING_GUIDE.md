@@ -1,6 +1,6 @@
 # Pico/OS Programmer's Guide
 
-This guide is for contributors who want to understand the firmware structure, extend the shell, port new utilities, or maintain the PicoCalc codebase safely.
+This guide is for contributors who want to understand the firmware structure, extend RASH (Ratel Shell), port new utilities, or maintain the PicoCalc codebase safely.
 
 ## 1. Development Philosophy
 
