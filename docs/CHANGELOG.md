@@ -4,6 +4,18 @@ All notable changes to **Mellivora OS for PicoCalc** are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - Unreleased
+
+- Pico/OS branding and Honey Badger Universe LLC boot artwork with progress milestones.
+- Native `.bite` application discovery alongside legacy `.mapp` files, using the shared executable container and versioned ABI.
+- Bounded keyboard I2C transactions and bus recovery; startup watchdog checkpoints.
+- Dynamic BASIC program storage and Paint canvas allocation; graceful allocation failure instead of SDK panic.
+- Paint: 16 colors, 304 × 208 canvas on RP2350, adjustable brush, eraser, contrast-aware cursor, packed drawing files and bulk SD saving.
+- Correct native keyboard arrow mapping.
+- Pico 2 W networking recovery changes and reduced diagnostic output.
+- Hardware smoke tests: Wi-Fi, native graphics (Plasma and TesseraGrid), application transfer and basic shell operation. Paint and BASIC accepted by the hardware tester; other-board qualification remains pending.
+- SDK patch and pinned build instructions in `picocalc/sdk-patches/README.md`.
+
 ## [2.9.1] - 2026-11-30
 
 ### Fixed

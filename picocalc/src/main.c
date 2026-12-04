@@ -27,6 +27,7 @@
 #include "pico/multicore.h"
 #include "hardware/clocks.h"
 #include "hardware/watchdog.h"
+#include "hardware/structs/watchdog.h"
 #include "hardware/uart.h"
 #if PICO_RP2350
 #include "hardware/structs/powman.h"
@@ -2987,7 +2988,7 @@ static void _draw_status_bar_impl(void) {
      * LCD lock across that wait causes core0 to deadlock whenever it tries
      * to do any LCD output (e.g. during an ls callback). */
     int bat = kbd_battery_percent();
-    bool charging = kbd_is_charging();
+    bool charging = bat >= 0 && kbd_is_charging();
 
     /* Keep the complete redraw atomic against queued LCD operations. */
     lcd_lock();
@@ -3214,7 +3215,15 @@ int main(void) {
     }
 #endif
 
-    puts("BOOT: stdio ready");
+    if (watchdog_hw->scratch[0] == 0x42495445u) {
+        char trace[80];
+        snprintf(trace, sizeof trace, "BITE: interrupted stage=%lu",
+                 (unsigned long)watchdog_hw->scratch[1]);
+        puts(trace);
+        dmesg_log(trace);
+        watchdog_hw->scratch[0] = 0;
+    }
+
     hal_init();
 
     gpio_init(PICO_PIN_PS);
@@ -3225,12 +3234,9 @@ int main(void) {
     strncpy(_sys_cwd, _cwd, sizeof _sys_cwd - 1);
     _sys_cwd[sizeof _sys_cwd - 1] = '\0';
 
-    puts("BOOT: keyboard init");
     kbd_init();
     sys_sleep(20);
-    puts("BOOT: LCD init");
     lcd_init();
-    puts("BOOT: LCD initialized");
     _lcd_ready = true;
     (void)ramdisk_init();
     ui_theme_defer_paint(true);
@@ -3243,6 +3249,7 @@ int main(void) {
 #else
         "Pico";
 #endif
+    sys_boot_splash_active(true);
     lcd_splash_show(MELLIVORA_VERSION, target_name, 10);
     kbd_set_backlight(255);
 
@@ -3250,9 +3257,7 @@ int main(void) {
     sleep_ms(1200);
     lcd_splash_show(MELLIVORA_VERSION, target_name, 40);
 
-    puts("BOOT: SD init");
     sd_result_t sd_r = sd_init();
-    puts("BOOT: SD init returned");
     if (sd_r == SD_OK) {
         lcd_splash_show(MELLIVORA_VERSION, target_name, 60);
         dmesg_log("SD: card initialized");
@@ -3270,7 +3275,7 @@ int main(void) {
             cwd_restore();
             clock_restore();
             hist_load();
-            lcd_splash_show(MELLIVORA_VERSION, target_name, 90);
+            lcd_splash_show(MELLIVORA_VERSION, target_name, 75);
         } else {
             puts("SD: FAT mount failed");
             dmesg_log("FAT: mount failed");
@@ -3282,33 +3287,17 @@ int main(void) {
         lcd_splash_show(MELLIVORA_VERSION, target_name, 50);
     }
 
-    sleep_ms(300);
-    lcd_splash_show(MELLIVORA_VERSION, target_name, 100);
-    sleep_ms(200);
-
-    ui_theme_defer_paint(false);
-    lcd_set_fg(ui_color(UI_TEXT));
-    lcd_cls(ui_color(UI_BG));
-    printf("\x1b[2J\x1b[H");
-    out_str(BANNER);
-#ifdef MELLIVORA_SD_READ_ONLY
-    if (_fat_mounted) out_str("  SD recovery: read-only.\n\n");
-#else
-    if (_fat_mounted) out_str("  SD write-test candidate.\n\n");
-#endif
-
-    /* Optional startup profile: aliases, variables, prompt, startup commands. */
-    if (_fat_mounted) shell_run_script("/PROFILE.CFG", true);
-
 #ifdef PICO_CYW43_SUPPORTED
     /* Boot-time WiFi auto-connect + NTP sync (best-effort, fire-and-forget).
      * Retries saved networks with bounded per-attempt timeouts. */
     {
+        lcd_splash_show(MELLIVORA_VERSION, target_name, 80);
         out_str("WiFi: auto-connecting to saved network...\n");
         if (net_app_wifi_autoconnect() == 0) {
             out_str("WiFi: connected.\n");
             /* If RTC predates 2020, sync from NTP */
             if (sys_now_epoch_ms() < 1577836800000LL) {
+                lcd_splash_show(MELLIVORA_VERSION, target_name, 85);
                 out_str("Time: syncing from NTP...\n");
                 net_app_ntp("pool.ntp.org");
                 clock_persist();
@@ -3318,20 +3307,60 @@ int main(void) {
         }
     }
 #endif
+    lcd_splash_show(MELLIVORA_VERSION, target_name, 95);
+    lcd_splash_show(MELLIVORA_VERSION, target_name, 100);
+    sleep_ms(200);
+    sys_boot_splash_active(false);
 
-    /* Run autorun script + startup app from settings, if any. */
-    if (_fat_mounted) app_boot();
-    if (_fat_mounted) app_planner_remind();
+    ui_theme_defer_paint(false);
+    lcd_set_fg(ui_color(UI_TEXT));
+    lcd_cls(ui_color(UI_BG));
+    printf("\x1b[2J\x1b[H");
+    out_str(BANNER);
+#ifdef MELLIVORA_SD_READ_ONLY
+    if (_fat_mounted) out_str("  SD recovery: read-only.\n\n");
+#else
+#endif
 
-    puts("BOOT: single-core diagnostic mode");
-    /* Isolate core1 queue and LCD synchronization during hardware bring-up. */
+    /* Guard optional profile against repeated boot hangs. */
+    const bool startup_watchdog_reset = watchdog_enable_caused_reboot();
+    const bool autorun_failed = startup_watchdog_reset && watchdog_hw->scratch[3] == 0x4155544Fu;
+    const bool planner_failed = startup_watchdog_reset && watchdog_hw->scratch[3] == 0x504C414Eu;
+    watchdog_hw->scratch[3] = 0;
+    const bool profile_failed = startup_watchdog_reset &&
+        watchdog_hw->scratch[2] == 0x5052464Cu;
+    watchdog_hw->scratch[2] = 0;
+    if (_fat_mounted && !profile_failed) {
+        watchdog_hw->scratch[2] = 0x5052464Cu;
+        watchdog_enable(8000, true);
+        (void)shell_run_script("/PROFILE.CFG", true);
+        watchdog_hw->scratch[2] = 0;
+        watchdog_update();
+    } else if (profile_failed) {
+        out_str("BOOT: profile skipped after watchdog reset.\n");
+    }
+    if (_fat_mounted && !autorun_failed) {
+        watchdog_hw->scratch[3] = 0x4155544Fu;
+        watchdog_enable(8000, true);
+        app_boot();
+        watchdog_hw->scratch[3] = 0;
+        watchdog_update();
+    } else if (autorun_failed) {
+        out_str("BOOT: autorun skipped after watchdog reset.\n");
+    }
+    if (_fat_mounted && !planner_failed) {
+        watchdog_hw->scratch[3] = 0x504C414Eu;
+        watchdog_enable(8000, true);
+        app_planner_remind();
+        watchdog_hw->scratch[3] = 0;
+        watchdog_update();
+    } else if (planner_failed) {
+        out_str("BOOT: planner skipped after watchdog reset.\n");
+    }
     (void)_core1_entry;
-    /* Enable status bar on last LCD row */
     _statusbar_enabled = true;
     lcd_reserve_status(true);
     _draw_status_bar();
-    metrics_sample_battery();
-
     out_prompt();
     lcd_cursor_enable(true, true);
 
@@ -3358,7 +3387,7 @@ int main(void) {
 #ifdef PICO_CYW43_SUPPORTED
         if (!core1_is_running()) net_poll();
 #endif
-        if (!core1_is_running() && sys_time_ms() - last_battery_ms >= 60000u) {
+        if (_statusbar_enabled && !core1_is_running() && sys_time_ms() - last_battery_ms >= 60000u) {
             metrics_sample_battery();
             last_battery_ms = sys_time_ms();
         }

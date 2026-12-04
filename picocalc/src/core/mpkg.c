@@ -23,7 +23,7 @@ static bool _copy(char *dst, size_t cap, const char *src) {
 
 mpkg_kind_t mpkg_kind_parse(const char *text) {
     if (!text) return MPKG_KIND_UNKNOWN;
-    if (!strcmp(text, "mapp") || !strcmp(text, "native") || !strcmp(text, "bytecode"))
+    if (!strcmp(text, "bite") || !strcmp(text, "mapp") || !strcmp(text, "native") || !strcmp(text, "bytecode"))
         return MPKG_KIND_MAPP;
     if (!strcmp(text, "theme")) return MPKG_KIND_THEME;
     if (!strcmp(text, "script") || !strcmp(text, "basic") || !strcmp(text, "forth"))

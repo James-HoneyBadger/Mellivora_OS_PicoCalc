@@ -58,7 +58,8 @@ static int expr_lookup_basic(void *ctx, const char *name, size_t len);
 static void tinyc_set_var(tinyc_env_t *env, const char *name, int value);
 static void tinyc_show_vars(void);
 
-static basic_line_t g_basic_program[BASIC_LINE_MAX];
+static basic_line_t *g_basic_program;
+static int g_basic_capacity;
 static int g_basic_count = 0;
 static basic_env_t g_basic_env;
 static tinyc_env_t g_tinyc_env;
@@ -793,7 +794,9 @@ static const char *find_word_ci(const char *hay, const char *needle) {
 }
 
 static void basic_reset_program(void) {
-    memset(g_basic_program, 0, sizeof g_basic_program);
+    free(g_basic_program);
+    g_basic_program = NULL;
+    g_basic_capacity = 0;
     g_basic_count = 0;
 }
 
@@ -817,6 +820,18 @@ static void basic_store_line(int number, const char *text) {
     if (g_basic_count >= BASIC_LINE_MAX) {
         print_line("BASIC: program storage full");
         return;
+    }
+
+    if (g_basic_count == g_basic_capacity) {
+        int capacity = g_basic_capacity ? g_basic_capacity * 2 : 8;
+        if (capacity > BASIC_LINE_MAX) capacity = BASIC_LINE_MAX;
+        basic_line_t *grown = realloc(g_basic_program, (size_t)capacity * sizeof *grown);
+        if (!grown) {
+            print_line("BASIC: insufficient memory; existing program retained");
+            return;
+        }
+        g_basic_program = grown;
+        g_basic_capacity = capacity;
     }
 
     memmove(&g_basic_program[pos + 1], &g_basic_program[pos],

@@ -101,7 +101,7 @@ Use this page for command syntax at a glance. The
 | `hexedit FILE` | Hex editor (find subcommand) |
 | `pager FILE` | File pager (Space/Enter/q) |
 | `notes` | Open default notes file |
-| `paint` | Pixel drawing (arrows, space, c, s, l, q) |
+| `paint` | 16-color pixel drawing (arrows, space, P palette, +/- brush, E eraser, C/S/L/Q) |
 | `sprite` | Sprite editor |
 | `terminal` | Raw terminal mode (Ctrl-X to exit) |
 

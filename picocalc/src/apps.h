@@ -12,8 +12,8 @@
 #  define APP_READ_MAX     8192
 #  define BASIC_LINE_MAX   256
 #  define EDIT_LINES_MAX   256
-#  define PAINT_WIDTH      256
-#  define PAINT_HEIGHT     128
+#  define PAINT_WIDTH      304
+#  define PAINT_HEIGHT     208
 #else
 #  define APP_TOKEN_MAX    256
 #  define APP_READ_MAX     4096

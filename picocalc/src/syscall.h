@@ -116,6 +116,7 @@ SYSCALL_EXTERN volatile bool _sys_interrupted;
 static inline bool sys_interrupted(void) { return _sys_interrupted; }
 static inline void sys_clear_interrupt(void) { _sys_interrupted = false; }
 
+void sys_boot_splash_active(bool active);
 void sys_more_set(bool enabled);
 void sys_more_reset(void);
 int sys_console_write_char(char c);

@@ -255,7 +255,7 @@ Provides a more detailed status readout.
 paint
 ```
 
-A simple drawing mode.
+A 16-color pixel-art editor. On Pico 2 / Pico 2 W the canvas is 304 × 208 pixels. Arrows move the brush; Space toggles drawing; P cycles colors; + and - adjust brush size (1–15 pixels); E toggles the eraser; C clears; S saves; L loads; Q exits. Use a new filename when saving. Older monochrome and HBP16 drawings load into the canvas. Packed HBP4B drawings from the earlier 304 × 224 candidate are clipped at the bottom.
 
 ### Sprite editor
 

@@ -14,6 +14,9 @@ bool _sys_more_abort = false;
 volatile bool _sys_interrupted = false;
 int64_t _sys_epoch_offset_ms = 0;
 
+static bool _sys_boot_splash = false;
+void sys_boot_splash_active(bool active) { _sys_boot_splash = active; }
+
 static bool _sys_lcd_in_ansi = false;
 static bool _sys_lcd_in_csi  = false; /* inside ESC [ ... sequence */
 static int _sys_more_lines = 0;
@@ -22,6 +25,7 @@ static void sys_console_write_raw_char(char c) {
     watchdog_update();
     if (sys_output_capture_char(c)) return;
     putchar_raw(c);
+    if (_sys_boot_splash) return;
 
     if (_sys_lcd_in_csi) {
         /* Inside CSI (ESC [): suppress until the final byte (0x40–0x7E). */

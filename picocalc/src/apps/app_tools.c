@@ -20,110 +20,171 @@
 #include "shell.h"
 #include "ui/ui.h"
 
-#define PAINT_SAVE_MAX   (PAINT_WIDTH * PAINT_HEIGHT + PAINT_HEIGHT + 1)
+/* Indexed canvas: one byte per pixel, zero is the background/eraser. */
+static const uint32_t paint_palette[16] = {
+    LCD_BLACK, LCD_WHITE, LCD_RED, LCD_GREEN, LCD_BLUE, LCD_YELLOW,
+    LCD_CYAN, LCD_MAGENTA, LCD_ORANGE, LCD_GREY, LCD_RGB(128,64,0),
+    LCD_RGB(128,0,128), LCD_RGB(255,128,160), LCD_RGB(128,200,255),
+    LCD_RGB(128,255,128), LCD_RGB(240,220,180)
+};
+#define PAINT_X ((LCD_WIDTH - PAINT_WIDTH) / 2)
+#define PAINT_Y 32
 
-void app_paint(const char *arg) {
-    (void)arg;
-    static uint8_t canvas[PAINT_WIDTH * PAINT_HEIGHT]; /* 1 byte per pixel */
-    memset(canvas, 0, sizeof canvas);
-
-    int x = PAINT_WIDTH / 2, y = PAINT_HEIGHT / 2;
-    bool drawing = false;
-    sys_clear();
-    sys_print("Paint: arrows move, space draw, c clear, s save, l load, q quit\n");
-    sys_print("Cursor: [ ]\n");
-
-    while (1) {
-        uint32_t color = canvas[y * PAINT_WIDTH + x] ? LCD_WHITE : LCD_BLACK;
-        lcd_draw_pixel(x, y, color ^ 0xFFFFFF);
-
-        int ch = sys_getchar();
-        color = canvas[y * PAINT_WIDTH + x] ? LCD_WHITE : LCD_BLACK;
-        lcd_draw_pixel(x, y, color);
-
-        if (ch == 'q' || ch == 'Q' || ch == 0x03) break;
-        if (ch == 'c' || ch == 'C') {
-            memset(canvas, 0, sizeof canvas);
-            sys_clear();
-            sys_print("Paint: cleared\n");
-        } else if (ch == 's' || ch == 'S') {
-            char filename[32];
-            sys_print("Save to: ");
-            if (app_read_line("", filename, sizeof filename) >= 0 && *filename) {
-                char abs[APP_TOKEN_MAX];
-                app_make_abs(filename, abs, sizeof abs);
-                char row[PAINT_WIDTH];
-                bool ok = fat_create(abs, NULL, 0) == FAT_OK;
-
-                for (int yy = 0; ok && yy < PAINT_HEIGHT; yy++) {
-                    for (int xx = 0; xx < PAINT_WIDTH; xx++)
-                        row[xx] = canvas[yy * PAINT_WIDTH + xx] ? '#' : ' ';
-                    ok = fat_append(abs, (const uint8_t *)row, PAINT_WIDTH) == FAT_OK &&
-                         fat_append(abs, (const uint8_t *)"\n", 1) == FAT_OK;
-                }
-                if (ok) sys_print("Saved\n");
-                else ui_error("paint", "save failed");
-            }
-        } else if (ch == 'l' || ch == 'L') {
-            char filename[32];
-            sys_print("Load from: ");
-            if (app_read_line("", filename, sizeof filename) >= 0 && *filename) {
-                char abs[APP_TOKEN_MAX];
-                app_make_abs(filename, abs, sizeof abs);
-                fat_file_t f;
-                if (fat_open(abs, &f) != FAT_OK) {
-                    ui_error("paint", "cannot open file");
-                } else {
-                    memset(canvas, 0, sizeof canvas);
-                    uint8_t chunk[128];
-                    int xx = 0, yy = 0;
-                    int32_t n;
-                    while (yy < PAINT_HEIGHT &&
-                           (n = fat_read(&f, chunk, sizeof chunk)) > 0) {
-                        for (int32_t i = 0; i < n && yy < PAINT_HEIGHT; i++) {
-                            char c = (char)chunk[i];
-                            if (c == '\r') continue;
-                            if (c == '\n') {
-                                yy++;
-                                xx = 0;
-                            } else {
-                                if (xx < PAINT_WIDTH)
-                                    canvas[yy * PAINT_WIDTH + xx] = (c == '#');
-                                xx++;
-                            }
-                        }
-                    }
-                    for (int ry = 0; ry < PAINT_HEIGHT; ry++) {
-                        for (int rx = 0; rx < PAINT_WIDTH; rx++) {
-                            uint32_t px = canvas[ry * PAINT_WIDTH + rx] ? LCD_WHITE : LCD_BLACK;
-                            lcd_draw_pixel(rx, ry, px);
-                        }
-                    }
-                    sys_print("Loaded\n");
-                }
-            }
-        } else if (ch == ' ') {
-            drawing = !drawing;
-            if (drawing) {
-                canvas[y * PAINT_WIDTH + x] = 1;
-                lcd_draw_pixel(x, y, LCD_WHITE);
-            }
-        } else if (ch == 0x1b) {
-            int seq = sys_getchar();
-            if (seq == '[') {
-                int dir = sys_getchar();
-                if (dir == 'A' && y > 0) y--;
-                else if (dir == 'B' && y < PAINT_HEIGHT - 1) y++;
-                else if (dir == 'D' && x > 0) x--;
-                else if (dir == 'C' && x < PAINT_WIDTH - 1) x++;
-            }
+static void paint_redraw(const uint8_t *canvas) {
+    uint8_t rgb[PAINT_WIDTH * 3];
+    for (int y = 0; y < PAINT_HEIGHT; ++y) {
+        watchdog_update();
+        for (int x = 0; x < PAINT_WIDTH; ++x) {
+            uint32_t c = paint_palette[canvas[y * PAINT_WIDTH + x] & 15];
+            rgb[x*3] = (uint8_t)(c >> 16); rgb[x*3+1] = (uint8_t)(c >> 8); rgb[x*3+2] = (uint8_t)c;
         }
-        if (drawing) {
-            canvas[y * PAINT_WIDTH + x] = 1;
-            lcd_draw_pixel(x, y, LCD_WHITE);
+        lcd_blit_row(PAINT_X, PAINT_Y+y, PAINT_WIDTH, rgb);
+    }
+    lcd_draw_rect(PAINT_X-1, PAINT_Y-1, PAINT_WIDTH+2, PAINT_HEIGHT+2, LCD_GREY);
+}
+static void paint_stamp(uint8_t *canvas, int x, int y, int size, unsigned ink) {
+    for (int j = y-size/2; j < y-size/2+size; ++j)
+        for (int i = x-size/2; i < x-size/2+size; ++i)
+            if (i >= 0 && i < PAINT_WIDTH && j >= 0 && j < PAINT_HEIGHT) {
+                canvas[j*PAINT_WIDTH+i] = (uint8_t)ink;
+                lcd_draw_pixel(PAINT_X+i, PAINT_Y+j, paint_palette[ink]);
+            }
+}
+/* Non-destructive brush outline and crosshair: restore underlying pixels
+ * before moving or stamping, including at canvas edges. */
+static void paint_cursor(const uint8_t *canvas, int x, int y, int size, bool show) {
+    int left=x-size/2-1, top=y-size/2-1;
+    int right=left+size+1, bottom=top+size+1;
+    int reach=size/2+3;
+    for(int j=y-reach;j<=y+reach;++j) {
+        for(int i=x-reach;i<=x+reach;++i) {
+            if(i<0||i>=PAINT_WIDTH||j<0||j>=PAINT_HEIGHT) continue;
+            bool outline=((i==left||i==right)&&j>=top&&j<=bottom)||
+                         ((j==top||j==bottom)&&i>=left&&i<=right);
+            bool cross=(i==x&&(j<top||j>bottom))||(j==y&&(i<left||i>right));
+            if(!outline&&!cross&&!(i==x&&j==y)) continue;
+            uint32_t c=paint_palette[canvas[j*PAINT_WIDTH+i]&15];
+            if(show) {
+                unsigned lum=((c>>16)&255)*3+((c>>8)&255)*6+(c&255);
+                c=lum>1275?LCD_BLACK:LCD_WHITE;
+            }
+            lcd_draw_pixel(PAINT_X+i,PAINT_Y+j,c);
         }
     }
-    sys_clear();
+}
+static void paint_ui(unsigned ink, int size, bool drawing, bool eraser, int x, int y) {
+    char line[40];
+    lcd_fill_rect(0,0,LCD_WIDTH,30,LCD_BLACK);
+    lcd_draw_str(0,0,"PAINT | arrows move | SPACE pen",LCD_WHITE,LCD_BLACK);
+    snprintf(line,sizeof line,"%dpx %s %s  X:%d Y:%d",size,eraser?"ERASE":"COLOR",drawing?"DOWN":"UP",x,y);
+    lcd_draw_str(0,16,line,LCD_WHITE,LCD_BLACK);
+    for (unsigned i=0;i<16;++i) {
+        int px=8+i*19, py=244;
+        lcd_fill_rect(px+2,py+2,15,12,paint_palette[i]);
+        lcd_draw_rect(px,py,19,16,i==ink?LCD_WHITE:LCD_DKGREY);
+        if(i==ink) lcd_draw_rect(px+1,py+1,17,14,LCD_WHITE);
+    }
+    lcd_draw_str(0,264,"P color +/- size E erase C clear",LCD_WHITE,LCD_BLACK);
+    lcd_draw_str(0,280,"S save L load Q quit",LCD_WHITE,LCD_BLACK);
+}
+void app_paint(const char *arg) {
+    (void)arg;
+    const size_t bytes=(size_t)PAINT_WIDTH*PAINT_HEIGHT;
+    uint8_t *canvas=calloc(bytes,1);
+    if (!canvas) { ui_error("paint","insufficient memory"); return; }
+    int x=PAINT_WIDTH/2,y=PAINT_HEIGHT/2,size=1;
+    unsigned ink=1;
+    bool drawing=false,eraser=false;
+    bool cursor_was_enabled=lcd_cursor_enabled(), cursor_block=lcd_cursor_is_block();
+    lcd_cursor_enable(false,false);
+    sys_clear(); paint_redraw(canvas);
+    while (1) {
+        paint_ui(ink,size,drawing,eraser,x,y);
+        paint_cursor(canvas,x,y,size,true);
+        int ch=sys_getchar();
+        paint_cursor(canvas,x,y,size,false);
+        if (ch=='q'||ch=='Q'||ch==3) break;
+        if (ch==27) {
+            int seq=sys_getchar();
+            if (seq=='[') { int dir=sys_getchar(); ch=dir=='A'?0xB5:dir=='B'?0xB4:dir=='D'?0xB6:dir=='C'?0xB7:0; }
+            else ch=0;
+        }
+        if (ch==0xB5 && y>0) --y;
+        else if (ch==0xB4 && y<PAINT_HEIGHT-1) ++y;
+        else if (ch==0xB6 && x>0) --x;
+        else if (ch==0xB7 && x<PAINT_WIDTH-1) ++x;
+        else if (ch==' ') drawing=!drawing;
+        else if (ch=='p'||ch=='P') { ink=(ink%15)+1; eraser=false; }
+        else if (ch=='e'||ch=='E') eraser=!eraser;
+        else if ((ch=='+'||ch=='=')&&size<15) size+=2;
+        else if (ch=='-'&&size>1) size-=2;
+        else if (ch=='c'||ch=='C') { memset(canvas,0,bytes); drawing=false; paint_redraw(canvas); }
+        else if (ch=='s'||ch=='S'||ch=='l'||ch=='L') {
+            bool save=ch=='s'||ch=='S';
+            drawing=false;
+            char filename[28],abs[APP_TOKEN_MAX];
+            kbd_clear_repeat();
+            lcd_fill_rect(0,0,LCD_WIDTH,32,LCD_BLACK);
+            lcd_set_cursor(0,0);
+            uint32_t oldfg=lcd_get_fg(); lcd_set_fg(LCD_WHITE);
+            int len=app_read_line(save?"Save to: ":"Load from: ",filename,sizeof filename);
+            if (len>0) {
+                app_make_abs(filename,abs,sizeof abs);
+                if (save) {
+                    /* Encode once and create the entire file in one FAT operation.
+                     * Avoid reopening and walking the cluster chain for every row. */
+                    const size_t total=6+bytes/2;
+                    uint8_t *encoded=malloc(total);
+                    if (!encoded) sys_print("Insufficient save memory\n");
+                    else {
+                        memcpy(encoded,"HBP4B\n",6);
+                        for(size_t i=0;i<bytes;i+=2) encoded[6+i/2]=(uint8_t)((canvas[i]<<4)|(canvas[i+1]&15));
+                        sys_print("Saving...\n");
+                        fat_result_t result=fat_create(abs,encoded,(uint32_t)total);
+                        free(encoded);
+                        sys_print(result==FAT_OK?"Saved\n":result==FAT_ERR_EXISTS?"File exists - use another name\n":"Save failed\n");
+                    }
+                } else {
+                    fat_file_t f;
+                    if(fat_open(abs,&f)!=FAT_OK) sys_print("Cannot open file\n");
+                    else {
+                        uint8_t *loaded=calloc(bytes,1);
+                        if (!loaded) sys_print("Insufficient memory\n");
+                        else {
+                            uint8_t chunk[128]; int32_t n; int xx=0,yy=0; bool first=true,color=false,packed=false,valid=true; size_t pixels=0, expected=bytes;
+                            while(yy<PAINT_HEIGHT&&(n=fat_read(&f,chunk,sizeof chunk))>0) {
+                                watchdog_update(); int start=0;
+                                if(first) { first=false; if(n>=6&&!memcmp(chunk,"HBP16\n",6)) {color=true;start=6;} else if(n>=6&&!memcmp(chunk,"HBP4B\n",6)) {packed=true;start=6; if(f.size==6+304u*224u/2u && PAINT_WIDTH==304) expected=304u*224u; else if(f.size!=6+bytes/2) valid=false;} }
+                                for(int32_t i=start;i<n&&yy<PAINT_HEIGHT;++i) {
+                                    unsigned char c=chunk[i]; if(packed) { if(pixels+2>expected) {valid=false;break;} if(pixels+2<=bytes) { loaded[pixels]=c>>4; loaded[pixels+1]=c&15; } pixels+=2; continue; } if(c=='\r') continue;
+                                    if(c=='\n') {++yy;xx=0;continue;}
+                                    int v=color?(c>='0'&&c<='9'?c-'0':c>='A'&&c<='F'?c-'A'+10:-1):(c=='#'?1:c==' '?0:-1);
+                                    if(v<0) {valid=false;break;}
+                                    if(xx<PAINT_WIDTH) loaded[yy*PAINT_WIDTH+xx]=(uint8_t)v;
+                                    ++xx;
+                                }
+                                if(!valid) break;
+                            }
+                            if(valid&&(n>=0||n==FAT_ERR_EOF)&&((packed&&pixels==expected)||(!packed&&yy>0))) { memcpy(canvas,loaded,bytes); sys_print("Loaded\n"); } else sys_print("Invalid drawing\n");
+                            free(loaded);
+                        }
+                    }
+                }
+            }
+            /* Keep the result visible briefly, then clear only the message area.
+             * Feed the watchdog while waiting; the canvas and palette stay intact. */
+            if (len>0) {
+                for (int tick=0;tick<12;++tick) {
+                    watchdog_update();
+                    sleep_ms(100);
+                }
+            }
+            lcd_fill_rect(0,0,LCD_WIDTH,32,LCD_BLACK);
+            lcd_set_fg(oldfg); paint_redraw(canvas);
+        }
+        if (drawing) paint_stamp(canvas,x,y,size,eraser?0:ink);
+    }
+    free(canvas); sys_clear(); lcd_cursor_enable(cursor_was_enabled,cursor_block);
 }
 
 /* ============================================================

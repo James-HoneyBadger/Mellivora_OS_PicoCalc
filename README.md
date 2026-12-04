@@ -1,6 +1,6 @@
 <p align="center"><img src="hb-classic-banner.svg" alt="Mellivora PicoCalc — Handheld firmware and computing tools; Honey Badger Universe" width="960"></p>
 
-# Mellivora PicoCalc
+# Pico/OS (formerly Mellivora PicoCalc)
 
 Mellivora PicoCalc is a compact, keyboard-driven firmware environment for the
 Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
@@ -20,6 +20,8 @@ A shell, FAT-backed microSD storage, productivity apps, text and file
 utilities, three programming environments, creative tools, games, a hardware
 workbench, and a verified package manager — in a single UF2 image.
 
+**3.0.0 release candidate:** Pico 2 W hardware smoke tests passed; Paint and BASIC accepted; other-board qualification and release integration remain in progress. See [SDK preparation](picocalc/sdk-patches/README.md).
+
 ## Feature highlights
 
 ![Feature overview: shell and storage, languages, apps, relocatable modules, networking, and the package manager](docs/assets/features.svg)
@@ -30,7 +32,7 @@ workbench, and a verified package manager — in a single UF2 image.
 | **Storage** | FAT16/FAT32 with VFAT long names, browsing, editing, hex inspection, recursive operations, RAM disk, verified backups |
 | **Languages** | BASIC, Tiny C subset, and Forth, each runnable from the shell, a script file, or the launcher |
 | **Apps** | Notes, todo, planner, journal, habits, bookmarks, paint, sprite editor, games, dashboard, launcher |
-| **Modules** | Relocatable `.mapp` binaries loaded from the SD card into a RAM arena with a versioned C ABI — no reflash |
+| **Modules** | Relocatable `.bite` and legacy `.mapp` binaries loaded from the SD card into a RAM arena with a versioned C ABI — no reflash |
 | **Networking** | Wi-Fi, DNS, NTP, HTTP, certificate-verified HTTPS, IRC, and telnet (Pico 2 W) |
 | **Packages** | `mpkg` installs `.mapp` modules, themes, and scripts after checking a SHA-256 digest (Pico 2 W) |
 | **Workbench** | Full-screen VT100 terminal, `i2cdetect`, GPIO/PWM control, and XMODEM/YMODEM file transfer |

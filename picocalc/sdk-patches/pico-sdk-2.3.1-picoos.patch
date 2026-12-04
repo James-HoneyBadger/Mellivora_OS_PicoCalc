@@ -1,0 +1,294 @@
+--- a/lib/cyw43-driver/src/cyw43_ll.c
++++ b/lib/cyw43-driver/src/cyw43_ll.c
+@@ -36,6 +36,7 @@
+ #include <stddef.h>
+ #include <string.h>
+ #include <inttypes.h>
++#include <stdio.h>
+ 
+ #include "cyw43_config.h"
+ #include "cyw43_country.h"
+@@ -713,7 +714,8 @@
+     self->wwd_sdpcm_packet_transmit_sequence_number += 1;
+ 
+     // padding is taken from junk at end of buffer
+-    return cyw43_write_bytes(self, WLAN_FUNCTION, 0, CYW43_WRITE_BYTES_PAD(size), buf);
++    int __send_ret = cyw43_write_bytes(self, WLAN_FUNCTION, 0, CYW43_WRITE_BYTES_PAD(size), buf);
++    return __send_ret;
+ }
+ 
+ struct ioctl_header_t {
+--- a/lib/lwip/src/core/ipv4/dhcp.c
++++ b/lib/lwip/src/core/ipv4/dhcp.c
+@@ -64,6 +64,7 @@
+  */
+ 
+ #include "lwip/opt.h"
++#include <stdio.h>
+ 
+ #if LWIP_IPV4 && LWIP_DHCP /* don't build if not configured for use in lwipopts.h */
+ 
+@@ -812,9 +813,12 @@
+   struct dhcp *dhcp;
+   err_t result;
+ 
++  printf("[DHCP] start\n");
++  printf("[DHCP2] before core lock\n");
+   LWIP_ASSERT_CORE_LOCKED();
+   LWIP_ERROR("netif != NULL", (netif != NULL), return ERR_ARG;);
+   LWIP_ERROR("netif is not up, old style port?", netif_is_up(netif), return ERR_ARG;);
++  printf("[DHCP2] before netif data\n");
+   dhcp = netif_dhcp_data(netif);
+   LWIP_DEBUGF(DHCP_DEBUG | LWIP_DBG_TRACE | LWIP_DBG_STATE, ("dhcp_start(netif=%p) %c%c%"U16_F"\n", (void *)netif, netif->name[0], netif->name[1], (u16_t)netif->num));
+ 
+@@ -827,6 +831,7 @@
+   /* no DHCP client attached yet? */
+   if (dhcp == NULL) {
+     LWIP_DEBUGF(DHCP_DEBUG | LWIP_DBG_TRACE, ("dhcp_start(): mallocing new DHCP client\n"));
++  printf("[DHCP2] before malloc\n");
+     dhcp = (struct dhcp *)mem_malloc(sizeof(struct dhcp));
+     if (dhcp == NULL) {
+       LWIP_DEBUGF(DHCP_DEBUG | LWIP_DBG_TRACE, ("dhcp_start(): could not allocate dhcp\n"));
+@@ -841,24 +846,28 @@
+     LWIP_DEBUGF(DHCP_DEBUG | LWIP_DBG_TRACE | LWIP_DBG_STATE, ("dhcp_start(): restarting DHCP configuration\n"));
+ 
+     if (dhcp->pcb_allocated != 0) {
++  printf("[DHCP2] before pcb release\n");
+       dhcp_dec_pcb_refcount(); /* free DHCP PCB if not needed any more */
+     }
+     /* dhcp is cleared below, no need to reset flag*/
+   }
+ 
+   /* clear data structure */
++  printf("[DHCP2] before memset\n");
+   memset(dhcp, 0, sizeof(struct dhcp));
+   /* dhcp_set_state(&dhcp, DHCP_STATE_OFF); */
+ 
+ 
+ #if LWIP_DHCP_DOES_ACD_CHECK
+   /* add acd struct to list*/
++  printf("[DHCP2] before acd add\n");
+   acd_add(netif, &dhcp->acd, dhcp_conflict_callback);
+ #endif /* LWIP_DHCP_DOES_ACD_CHECK */
+ 
+ 
+   LWIP_DEBUGF(DHCP_DEBUG | LWIP_DBG_TRACE, ("dhcp_start(): starting DHCP configuration\n"));
+ 
++  printf("[DHCP2] before pcb acquire\n");
+   if (dhcp_inc_pcb_refcount() != ERR_OK) { /* ensure DHCP PCB is allocated */
+     return ERR_MEM;
+   }
+@@ -871,6 +880,7 @@
+   }
+ 
+   /* (re)start the DHCP negotiation */
++  printf("[DHCP2] before discover\n");
+   result = dhcp_discover(netif);
+   if (result != ERR_OK) {
+     /* free resources allocated above */
+@@ -1036,6 +1046,7 @@
+   ip4_addr_set_any(&dhcp->offered_ip_addr);
+   dhcp_set_state(dhcp, DHCP_STATE_SELECTING);
+   /* create and initialize the DHCP message header */
++  printf("[DHCP2] before create message\n");
+   p_out = dhcp_create_msg(netif, dhcp, DHCP_DISCOVER, &options_out_len);
+   if (p_out != NULL) {
+     struct dhcp_msg *msg_out = (struct dhcp_msg *)p_out->payload;
+@@ -1053,10 +1064,14 @@
+       options_out_len = dhcp_option_byte(options_out_len, msg_out->options, dhcp_discover_request_options[i]);
+     }
+     LWIP_HOOK_DHCP_APPEND_OPTIONS(netif, dhcp, DHCP_STATE_SELECTING, msg_out, DHCP_DISCOVER, &options_out_len);
+-    dhcp_option_trailer(options_out_len, msg_out->options, p_out);
++    printf("[DHCP3] before trailer\n");
++  dhcp_option_trailer(options_out_len, msg_out->options, p_out);
++  printf("[DHCP3] trailer done\n");
+ 
+     LWIP_DEBUGF(DHCP_DEBUG | LWIP_DBG_TRACE, ("dhcp_discover: sendto(DISCOVER, IP_ADDR_BROADCAST, LWIP_IANA_PORT_DHCP_SERVER)\n"));
++    printf("[DHCP] discover send\n");
+     udp_sendto_if_src(dhcp_pcb, p_out, IP_ADDR_BROADCAST, LWIP_IANA_PORT_DHCP_SERVER, netif, IP4_ADDR_ANY);
++    printf("[DHCP] discover sent\n");
+     LWIP_DEBUGF(DHCP_DEBUG | LWIP_DBG_TRACE, ("dhcp_discover: deleting()\n"));
+     pbuf_free(p_out);
+     LWIP_DEBUGF(DHCP_DEBUG | LWIP_DBG_TRACE | LWIP_DBG_STATE, ("dhcp_discover: SELECTING\n"));
+@@ -1905,7 +1920,9 @@
+ #endif
+   LWIP_ERROR("dhcp_create_msg: netif != NULL", (netif != NULL), return NULL;);
+   LWIP_ERROR("dhcp_create_msg: dhcp != NULL", (dhcp != NULL), return NULL;);
++  printf("[DHCP3] before pbuf alloc\n");
+   p_out = pbuf_alloc(PBUF_TRANSPORT, sizeof(struct dhcp_msg), PBUF_RAM);
++  printf("[DHCP3] pbuf allocated\n");
+   if (p_out == NULL) {
+     LWIP_DEBUGF(DHCP_DEBUG | LWIP_DBG_TRACE | LWIP_DBG_LEVEL_SERIOUS,
+                 ("dhcp_create_msg(): could not allocate pbuf\n"));
+@@ -1919,7 +1936,9 @@
+     /* reuse transaction identifier in retransmissions */
+     if (dhcp->tries == 0) {
+ #if DHCP_CREATE_RAND_XID && defined(LWIP_RAND)
++  printf("[DHCP3] before random xid\n");
+       xid = LWIP_RAND();
++  printf("[DHCP3] random xid returned\n");
+ #else /* DHCP_CREATE_RAND_XID && defined(LWIP_RAND) */
+       xid++;
+ #endif /* DHCP_CREATE_RAND_XID && defined(LWIP_RAND) */
+@@ -1930,7 +1949,9 @@
+               ("transaction id xid(%"X32_F")\n", xid));
+ 
+   msg_out = (struct dhcp_msg *)p_out->payload;
++  printf("[DHCP3] before packet memset\n");
+   memset(msg_out, 0, sizeof(struct dhcp_msg));
++  printf("[DHCP3] packet cleared\n");
+ 
+   msg_out->op = DHCP_BOOTREQUEST;
+   /* @todo: make link layer independent */
+@@ -1951,11 +1972,13 @@
+   }
+   msg_out->cookie = PP_HTONL(DHCP_MAGIC_COOKIE);
+   /* Add option MESSAGE_TYPE */
++  printf("[DHCP3] before packet options\n");
+   options_out_len_loc = dhcp_option(0, msg_out->options, DHCP_OPTION_MESSAGE_TYPE, DHCP_OPTION_MESSAGE_TYPE_LEN);
+   options_out_len_loc = dhcp_option_byte(options_out_len_loc, msg_out->options, message_type);
+   if (options_out_len) {
+     *options_out_len = options_out_len_loc;
+   }
++  printf("[DHCP3] before return packet\n");
+   return p_out;
+ }
+ 
+--- a/lib/lwip/src/core/mem.c
++++ b/lib/lwip/src/core/mem.c
+@@ -921,7 +921,7 @@
+           while (cur->used && cur != ram_end) {
+ #if LWIP_ALLOW_MEM_FREE_FROM_OTHER_CONTEXT
+             mem_free_count = 0;
+-            LWIP_MEM_ALLOC_UNPROTECT();
++        LWIP_MEM_ALLOC_UNPROTECT();
+             /* prevent high interrupt latency... */
+             LWIP_MEM_ALLOC_PROTECT();
+             if (mem_free_count != 0) {
+--- a/src/rp2_common/pico_cyw43_driver/cyw43_bus_pio_spi.c
++++ b/src/rp2_common/pico_cyw43_driver/cyw43_bus_pio_spi.c
+@@ -19,6 +19,7 @@
+ #include "cyw43_spi.h"
+ #include "cyw43_debug_pins.h"
+ #include "pico/cyw43_driver.h"
++#include "pico/time.h"
+ 
+ #if CYW43_SPI_PIO
+ 
+@@ -224,14 +225,40 @@
+ }
+ #endif
+ 
+-int cyw43_spi_transfer(cyw43_int_t *self, const uint8_t *tx, size_t tx_length, uint8_t *rx,
++static bool cyw43_dma_wait_idle(uint channel, uint32_t timeout_us) {
++    uint32_t start = time_us_32();
++    while (dma_hw->ch[channel].ctrl_trig & DMA_CH0_CTRL_TRIG_BUSY_BITS) {
++        if (time_us_32() - start > timeout_us) return false;
++        tight_loop_contents();
++    }
++    return true;
++}
++
++static void cyw43_dma_abort_bounded(uint channel) {
++    dma_hw->abort = 1u << channel;
++    if (!cyw43_dma_wait_idle(channel, 5000)) {
++        hw_clear_bits(&dma_hw->ch[channel].ctrl_trig, DMA_CH0_CTRL_TRIG_EN_BITS);
++    }
++    /* Let the abort retire before the channel is reconfigured (RP2350 DMA race). */
++    for (volatile int i = 0; i < 16; ++i) tight_loop_contents();
++}
++
++static void cyw43_spi_recover(volatile bus_data_t *bus_data) {
++    pio_sm_set_enabled(bus_data->pio, bus_data->pio_sm, false);
++    pio_sm_clear_fifos(bus_data->pio, bus_data->pio_sm);
++    pio_sm_restart(bus_data->pio, bus_data->pio_sm);
++    cyw43_dma_abort_bounded(bus_data->dma_out);
++    cyw43_dma_abort_bounded(bus_data->dma_in);
++}
++
++static int cyw43_spi_transfer_once(cyw43_int_t *self, const uint8_t *tx, size_t tx_length, uint8_t *rx,
+                        size_t rx_length) {
+ 
+     if ((tx == NULL) && (rx == NULL)) {
+         return CYW43_FAIL_FAST_CHECK(-CYW43_EINVAL);
+     }
+ 
+-    bus_data_t *bus_data = (bus_data_t *)self->bus_data;
++    volatile bus_data_t *bus_data = (bus_data_t *)self->bus_data;
+     start_spi_comms(self);
+     if (rx != NULL) {
+         if (tx == NULL) {
+@@ -258,8 +285,8 @@
+         pio_sm_put(bus_data->pio, bus_data->pio_sm, (rx_length - tx_length) * 8 - 1);
+         pio_sm_exec(bus_data->pio, bus_data->pio_sm, pio_encode_out(pio_y, 32));
+         pio_sm_exec(bus_data->pio, bus_data->pio_sm, pio_encode_jmp(bus_data->pio_offset));
+-        dma_channel_abort(bus_data->dma_out);
+-        dma_channel_abort(bus_data->dma_in);
++        cyw43_dma_abort_bounded(bus_data->dma_out);
++        cyw43_dma_abort_bounded(bus_data->dma_in);
+ 
+         dma_channel_config out_config = dma_channel_get_default_config(bus_data->dma_out);
+         channel_config_set_bswap(&out_config, true);
+@@ -277,8 +304,11 @@
+         pio_sm_set_enabled(bus_data->pio, bus_data->pio_sm, true);
+         __compiler_memory_barrier();
+ 
+-        dma_channel_wait_for_finish_blocking(bus_data->dma_out);
+-        dma_channel_wait_for_finish_blocking(bus_data->dma_in);
++        if (!cyw43_dma_wait_idle(bus_data->dma_out, 100000) ||
++            !cyw43_dma_wait_idle(bus_data->dma_in, 100000)) {
++            cyw43_spi_recover(bus_data);
++            return -CYW43_ETIMEDOUT;
++        }
+ 
+         __compiler_memory_barrier();
+         memset(rx, 0, tx_length); // make sure we don't have garbage in what would have been returned data if using real SPI
+@@ -300,7 +330,7 @@
+         pio_sm_put(bus_data->pio, bus_data->pio_sm, 0);
+         pio_sm_exec(bus_data->pio, bus_data->pio_sm, pio_encode_out(pio_y, 32));
+         pio_sm_exec(bus_data->pio, bus_data->pio_sm, pio_encode_jmp(bus_data->pio_offset));
+-        dma_channel_abort(bus_data->dma_out);
++        cyw43_dma_abort_bounded(bus_data->dma_out);
+ 
+         dma_channel_config out_config = dma_channel_get_default_config(bus_data->dma_out);
+         channel_config_set_bswap(&out_config, true);
+@@ -309,11 +339,19 @@
+         dma_channel_configure(bus_data->dma_out, &out_config, &bus_data->pio->txf[bus_data->pio_sm], tx, tx_length / 4, true);
+ 
+         pio_sm_set_enabled(bus_data->pio, bus_data->pio_sm, true);
+-        dma_channel_wait_for_finish_blocking(bus_data->dma_out);
++        if (!cyw43_dma_wait_idle(bus_data->dma_out, 100000)) {
++            cyw43_spi_recover(bus_data);
++            return -CYW43_ETIMEDOUT;
++        }
+ 
+         uint32_t fdebug_tx_stall = 1u << (PIO_FDEBUG_TXSTALL_LSB + bus_data->pio_sm);
+         bus_data->pio->fdebug = fdebug_tx_stall;
++        uint32_t tx_stall_start = time_us_32();
+         while (!(bus_data->pio->fdebug & fdebug_tx_stall)) {
++            if (time_us_32() - tx_stall_start > 100000) {
++                cyw43_spi_recover(bus_data);
++                return -CYW43_ETIMEDOUT;
++            }
+             tight_loop_contents();
+         }
+         __compiler_memory_barrier();
+@@ -336,6 +374,18 @@
+     )
+ 
+     return 0;
++}
++
++int cyw43_spi_transfer(cyw43_int_t *self, const uint8_t *tx, size_t tx_length, uint8_t *rx,
++                       size_t rx_length) {
++    for (int attempt = 0; attempt < 3; ++attempt) {
++        int ret = cyw43_spi_transfer_once(self, tx, tx_length, rx, rx_length);
++        if (ret != -CYW43_ETIMEDOUT) {
++            return ret;
++        }
++        printf("[CYW43] spi transfer timeout (attempt %d)\n", attempt + 1);
++    }
++    return -CYW43_ETIMEDOUT;
+ }
+ 
+ // Initialise our gpios

@@ -80,6 +80,11 @@ void test_mpkg(void) {
     char path[MPKG_PATH_MAX];
     CHECK(mpkg_package_path(hello, path, sizeof path));
     CHECK_STR_EQ(path, "/apps/hello.mapp");
+    mpkg_package_t bite = *hello;
+    strcpy(bite.file, "hello.bite");
+    CHECK_EQ(mpkg_kind_parse("bite"), MPKG_KIND_MAPP);
+    CHECK(mpkg_package_path(&bite, path, sizeof path));
+    CHECK_STR_EQ(path, "/apps/hello.bite");
     const mpkg_package_t *ocean = mpkg_index_find(&index, "ocean");
     CHECK(mpkg_package_path(ocean, path, sizeof path));
     CHECK_STR_EQ(path, "/themes/ocean.thm");

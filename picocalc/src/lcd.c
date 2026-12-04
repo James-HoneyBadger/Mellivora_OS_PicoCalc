@@ -919,74 +919,68 @@ void lcd_puts(const char *s) {
  * Boot splash
  * ============================================================ */
 
+#include "boot_art.h"
+
+static void _boot_art_row(uint16_t row, uint8_t *rgb888, void *ctx) {
+    (void)ctx;
+    const uint8_t *src = _boot_indices + (row / 2u) * 160u;
+    for (unsigned x = 0; x < 320u; x++) {
+        const uint8_t *rgb = _boot_palette + 3u * src[x / 2u];
+        rgb888[x * 3u] = rgb[0] & 0xfcu;
+        rgb888[x * 3u + 1u] = rgb[1] & 0xfcu;
+        rgb888[x * 3u + 2u] = rgb[2] & 0xfcu;
+    }
+}
+static void _boot_center(unsigned y, const char *label, uint32_t fg, uint32_t bg) {
+    size_t n = strlen(label);
+    if (n > LCD_COLS) n = LCD_COLS;
+    unsigned x = (LCD_WIDTH - n * LCD_CHAR_W) / 2u;
+    for (size_t i = 0; i < n; i++)
+        lcd_draw_char(x + i * LCD_CHAR_W, y, label[i], fg, bg);
+}
+
 void lcd_splash_show(const char *version, const char *target, int progress_pct) {
     LCD_ROUTE_VOID(LCD_OP_SPLASH,
         .text = version, .target = target, .progress = progress_pct);
     _lcd_lock();
-    uint32_t fg = LCD_AMBER;
-    uint32_t bg = LCD_BLACK;
-    _fg = fg;
-    _bg = bg;
-    /* First boot milestone draws the static artwork only once. */
+    const uint32_t bg = LCD_RGB(8, 12, 28);
+    const uint32_t accent = LCD_RGB(34, 210, 255);
+    const char *stage;
+    switch (progress_pct) {
+        case 10: stage = "Initializing hardware"; break;
+        case 40: stage = "Initializing SD card"; break;
+        case 50: stage = "No SD card - continuing"; break;
+        case 60: stage = "Mounting SD / loading settings"; break;
+        case 70: stage = "SD mount failed - continuing"; break;
+        case 80: stage = "Connecting Wi-Fi"; break;
+        case 85: stage = "Checking network time"; break;
+        case 75: stage = "System configuration ready"; break;
+        case 95: stage = "Starting RASH"; break;
+        default: stage = "Ready"; break;
+    }
     if (progress_pct == 10) {
         _clear_text_buf();
         lcd_fill(bg);
         _cur_col = 0;
         _cur_row = 0;
-
-        /* Decorative top rule */
-        lcd_set_cursor(0, 1);
-        for (int i = 0; i < LCD_COLS; i++) lcd_putc('=');
-
-        /* Title */
-        const char *title = "Mellivora OS";
-        int tlen = (int)strlen(title);
-        lcd_set_cursor((LCD_COLS - tlen) / 2, 3);
-        lcd_puts(title);
-
-        /* Version / target */
+        lcd_blit_region(0, 0, 320, 180, _boot_art_row, NULL);
+        _boot_center(188, "P I C O / O S", LCD_AMBER, bg);
+        _boot_center(210, "Honey Badger Universe LLC", LCD_WHITE, bg);
         char line[LCD_COLS + 1];
         snprintf(line, sizeof line, "v%s  [%s]", version ? version : "", target ? target : "Pico");
-        int llen = (int)strlen(line);
-        lcd_set_cursor((LCD_COLS - llen) / 2, 5);
-        lcd_puts(line);
-
-        /* Simple honeycomb-ish motif */
-        const char *motif[] = {
-            "  ##  ##  ",
-            " #  ##  # ",
-            "#        #",
-            " #  ##  # ",
-            "  ##  ##  ",
-        };
-        int motif_rows = sizeof motif / sizeof motif[0];
-        int motif_start = (LCD_ROWS - motif_rows) / 2 - 1;
-        for (int r = 0; r < motif_rows; r++) {
-            int mlen = (int)strlen(motif[r]);
-            lcd_set_cursor((LCD_COLS - mlen) / 2, motif_start + r);
-            lcd_puts(motif[r]);
-        }
-
-        /* Status line */
-        lcd_set_cursor(0, LCD_ROWS - 3);
-        for (int i = 0; i < LCD_COLS; i++) lcd_putc('-');
-
-        lcd_set_cursor(2, LCD_ROWS - 2);
-        lcd_puts("Booting...");
-
+        _boot_center(232, line, LCD_GREY, bg);
+        _spi_write_command(0x29);
     }
-
-    /* Update only changed progress cells; direct cell drawing avoids
-       automatic scrolling when the final screen column is written. */
-    int bar_w = LCD_COLS - 4;
-    int filled = progress_pct < 0 ? 0 : progress_pct > 100 ? bar_w : (progress_pct * bar_w) / 100;
-    int row = LCD_ROWS - 1;
-    for (int i = 0; i < bar_w + 2; i++) {
-        char ch = i == 0 ? '[' : i == bar_w + 1 ? ']' : i <= filled ? '#' : ' ';
-        if (progress_pct == 10 || lcd_get_cell(i + 1, row) != ch)
-            lcd_draw_cell(i + 1, row, ch, fg, bg);
-    }
-    if (progress_pct == 10) _spi_write_command(0x29);
+    if (progress_pct < 0) progress_pct = 0;
+    if (progress_pct > 100) progress_pct = 100;
+    lcd_fill_rect(0, 256, 320, 64, bg);
+    _boot_center(258, stage, LCD_WHITE, bg);
+    lcd_draw_rect(18, 280, 284, 14, LCD_WHITE);
+    unsigned fill = 280u * (unsigned)progress_pct / 100u;
+    if (fill) lcd_fill_rect(20, 282, fill, 10, accent);
+    char percent[8];
+    snprintf(percent, sizeof percent, "%d%%", progress_pct);
+    _boot_center(300, percent, accent, bg);
     _lcd_unlock();
 }
 

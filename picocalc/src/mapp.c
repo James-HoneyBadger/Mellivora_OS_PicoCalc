@@ -1,4 +1,6 @@
 #include "mapp.h"
+#include "hardware/structs/watchdog.h"
+#include "hardware/watchdog.h"
 
 #include <ctype.h>
 #include <stdbool.h>
@@ -61,6 +63,8 @@ static mapp_app_t _catalog[MAPP_CATALOG_MAX];
 static uint32_t _catalog_count;
 static bool _catalog_overflow;
 static uint32_t _relocations[MAPP_RELOC_MAX];
+/* Reserved executable RAM; never allocate native code from the network heap. */
+static _Alignas(8) uint8_t _native_arena[MAPP_ARENA_SIZE];
 static mapp_file_slot_t _file_slots[MAPP_FILE_HANDLES];
 
 /* Graphics surfaces handed to the app. Pixel buffers come from the heap and
@@ -77,6 +81,17 @@ typedef struct {
 
 static mapp_gfx_slot_t _gfx_slots[MAPP_GFX_SURFACES];
 static bool _mapp_running;
+/* Diagnostic build only: scratch 0..3 survive watchdog resets.
+   SDK reserves scratch 4..7 for its own reboot bookkeeping. */
+static void _bite_trace(uint32_t stage) {
+    watchdog_hw->scratch[0] = 0x42495445u;
+    watchdog_hw->scratch[1] = stage;
+    watchdog_update();
+}
+static void _bite_trace_clear(void) {
+    watchdog_hw->scratch[0] = 0;
+}
+
 
 static bool _ends_with_ci(const char *text, const char *suffix) {
     size_t text_len = strlen(text);
@@ -200,7 +215,7 @@ static void _catalog_add(const char *short_name, const char *long_name,
     if (is_dir) return;
     const char *name = (long_name && *long_name) ? long_name : short_name;
     mapp_app_kind_t kind;
-    if (_ends_with_ci(name, ".mapp")) kind = MAPP_APP_THUMB;
+    if (_ends_with_ci(name, ".bite") || _ends_with_ci(name, ".mapp")) kind = MAPP_APP_THUMB;
     else if (_ends_with_ci(name, ".bas")) kind = MAPP_APP_BASIC;
     else if (_ends_with_ci(name, ".c")) kind = MAPP_APP_TINYC;
     else if (_ends_with_ci(name, ".fth")) kind = MAPP_APP_FORTH;
@@ -406,8 +421,14 @@ static void *_gfx_create(uint16_t width, uint16_t height) {
 
     for (uint32_t i = 0; i < MAPP_GFX_SURFACES; i++) {
         if (_gfx_slots[i].pixels) continue;
+        _bite_trace(60);
         uint8_t *pixels = malloc(bytes);
-        if (!pixels) return NULL;
+        if (!pixels) {
+            printf("BITE: graphics allocation failed (%lu bytes)\n", (unsigned long)bytes);
+            _bite_trace(47);
+            return NULL;
+        }
+        _bite_trace(61);
         memset(pixels, 0, bytes);
         if (!gfx_surface_init(&_gfx_slots[i].surface, pixels, width, height)) {
             free(pixels);
@@ -415,6 +436,7 @@ static void *_gfx_create(uint16_t width, uint16_t height) {
         }
         _gfx_slots[i].pixels = pixels;
         _gfx_slots[i].bytes = bytes;
+        _bite_trace(47);
         return &_gfx_slots[i].surface;
     }
     return NULL;
@@ -475,7 +497,10 @@ static void _gfx_palette(uint8_t index, uint32_t rgb) {
 static void _gfx_invalidate(void *surface) { gfx_invalidate((gfx_surface_t *)surface); }
 
 static void _gfx_present(void *surface, int32_t x, int32_t y) {
+    if (!_gfx_slot(surface)) return;
+    _bite_trace(62);
     gfx_present_lcd((gfx_surface_t *)surface, x, y);
+    _bite_trace(47);
 }
 
 /* ---- Lifecycle and audio -------------------------------------------- */
@@ -668,7 +693,7 @@ static bool _bytecode_run(const uint8_t *code, uint32_t length) {
 static const char *_mapp_status_message(mapp_image_status_t status) {
     switch (status) {
     case MAPP_IMAGE_OK: return "ok";
-    case MAPP_IMAGE_BAD_MAGIC: return "not a .mapp file";
+    case MAPP_IMAGE_BAD_MAGIC: return "not a BITE or legacy MAPP file";
     case MAPP_IMAGE_BAD_VERSION: return "unsupported file format version";
     case MAPP_IMAGE_BAD_LAYOUT: return "corrupt or truncated header";
     case MAPP_IMAGE_BAD_ABI: return "unsupported ABI version";
@@ -677,13 +702,14 @@ static const char *_mapp_status_message(mapp_image_status_t status) {
     case MAPP_IMAGE_BAD_CAPABILITIES: return "missing required capability";
     case MAPP_IMAGE_BAD_MEMORY: return "needs more memory than this board has";
     }
-    return "invalid .mapp file";
+    return "invalid BITE executable";
 }
 
 static mapp_image_status_t _load_mapp(const char *path) {
-    uint8_t *arena = malloc(MAPP_ARENA_SIZE);
-    if (!arena) return MAPP_IMAGE_BAD_MEMORY;
+    _bite_trace(40);
+    uint8_t *arena = _native_arena;
 
+    _bite_trace(41);
     mapp_image_status_t status = MAPP_IMAGE_BAD_LAYOUT;
     fat_file_t file;
     if (fat_open(path, &file) != FAT_OK || file.size < MAPP_HEADER_SIZE_V1) goto done;
@@ -691,6 +717,7 @@ static mapp_image_status_t _load_mapp(const char *path) {
     /* Read the v1 prefix first so a legacy file smaller than the full v2
        header (e.g. a tiny bytecode image) still parses. A v2 header appends
        the contract fields to the same 60-byte prefix. */
+    _bite_trace(42);
     uint8_t raw_header[MAPP_HEADER_SIZE];
     if (!_read_exact(&file, raw_header, MAPP_HEADER_SIZE_V1)) goto done;
     if (memcmp(raw_header, "MAPP", 4) != 0) goto done;
@@ -714,6 +741,7 @@ static mapp_image_status_t _load_mapp(const char *path) {
         .arena_bytes = MAPP_ARENA_SIZE,
         .target_arch = MAPP_ARCH_THUMB,
     };
+    _bite_trace(43);
     status = mapp_image_validate(&image, &info);
     if (status != MAPP_IMAGE_OK) goto done;
 
@@ -723,11 +751,23 @@ static mapp_image_status_t _load_mapp(const char *path) {
     uint32_t entry_offset = image.entry_offset;
     uint32_t relocation_count = image.relocation_count;
 
-    uint8_t reloc_raw[MAPP_RELOC_MAX * sizeof(uint32_t)];
-    uint32_t reloc_bytes = relocation_count * (uint32_t)sizeof(uint32_t);
-    if (reloc_bytes && !_read_exact(&file, reloc_raw, reloc_bytes)) goto done;
-    for (uint32_t i = 0; i < relocation_count; i++)
-        _relocations[i] = _read_u32(reloc_raw + i * sizeof(uint32_t));
+    /* Avoid a 2 KiB automatic buffer on the 4 KiB core-0 stack.
+       Decode bounded chunks into the existing static relocation table. */
+    _bite_trace(44);
+    uint8_t reloc_raw[64];
+    for (uint32_t i = 0; i < relocation_count;) {
+        uint32_t n = relocation_count - i;
+        if (n > sizeof reloc_raw / 4u) n = sizeof reloc_raw / 4u;
+        if (!_read_exact(&file, reloc_raw, n * 4u)) {
+            status = MAPP_IMAGE_BAD_LAYOUT;
+            goto done;
+        }
+        for (uint32_t j = 0; j < n; j++)
+            _relocations[i + j] = _read_u32(reloc_raw + j * 4u);
+        i += n;
+    }
+    status = MAPP_IMAGE_BAD_LAYOUT;
+    _bite_trace(45);
     if (!_read_exact(&file, arena, image_size)) goto done;
     memset(arena + image_size, 0, bss_size);
 
@@ -737,6 +777,7 @@ static mapp_image_status_t _load_mapp(const char *path) {
         goto done;
     }
 
+    _bite_trace(46);
     if (mapp_image_apply_relocations(arena, image_size, bss_size, _relocations,
                                      relocation_count,
                                      (uint32_t)(uintptr_t)arena) != MAPP_RELOC_OK)
@@ -746,11 +787,14 @@ static mapp_image_status_t _load_mapp(const char *path) {
         ((uintptr_t)(arena + entry_offset) | (uintptr_t)1u);
     char *argv[1];
     argv[0] = (char *)path;
+    _bite_trace(47);
     (void)entry(&_api, 1, argv);
+    _bite_trace(48);
     status = MAPP_IMAGE_OK;
 
 done:
-    free(arena);
+    _bite_trace(49);
+    memset(arena, 0, MAPP_ARENA_SIZE);
     return status;
 }
 
@@ -766,7 +810,9 @@ void mapp_launch(const mapp_app_t *app) {
         }
         memset(_file_slots, 0, sizeof _file_slots);
         _mapp_running = true;
+        _bite_trace(30);
         gfx_palette_reset();
+        _bite_trace(31);
         mapp_image_status_t status = _load_mapp(path);
         if (status != MAPP_IMAGE_OK) {
             char message[48];
@@ -776,8 +822,10 @@ void mapp_launch(const mapp_app_t *app) {
         for (uint32_t i = 0; i < MAPP_FILE_HANDLES; i++) {
             if (_file_slots[i].open) (void)_file_close((int32_t)i);
         }
+        _bite_trace(50);
         _gfx_release_all();
         _mapp_running = false;
+        _bite_trace_clear();
         break;
     case MAPP_APP_BASIC:
         app_basic(path);
@@ -794,25 +842,32 @@ void mapp_launch(const mapp_app_t *app) {
 
 bool mapp_run(const char *name) {
     if (!name || !*name) return false;
+    _bite_trace(10);
     int32_t count = mapp_discover();
+    _bite_trace(20);
+    _bite_trace_clear();
     if (count <= 0) return false;
 
     for (int32_t i = 0; i < count; i++) {
         const mapp_app_t *app = mapp_catalog_get((uint32_t)i);
-        if (!app || !app->filename[0]) continue;
-
-        /* Match the full filename, then the stem without its extension. */
-        if (ci_eq(app->filename, name)) {
+        if (app && ci_eq(app->filename, name)) {
             mapp_launch(app);
             return true;
         }
-        char stem[256];
-        _copy_string(stem, sizeof stem, app->filename);
-        char *dot = strrchr(stem, '.');
-        if (dot) *dot = '\0';
-        if (ci_eq(stem, name)) {
-            mapp_launch(app);
-            return true;
+    }
+    for (int pass = 0; pass < 2; pass++) {
+        for (int32_t i = 0; i < count; i++) {
+            const mapp_app_t *app = mapp_catalog_get((uint32_t)i);
+            if (!app || !app->filename[0]) continue;
+            if (_ends_with_ci(app->filename, ".bite") != (pass == 0)) continue;
+            char stem[256];
+            _copy_string(stem, sizeof stem, app->filename);
+            char *dot = strrchr(stem, '.');
+            if (dot) *dot = '\0';
+            if (ci_eq(stem, name)) {
+                mapp_launch(app);
+                return true;
+            }
         }
     }
     return false;

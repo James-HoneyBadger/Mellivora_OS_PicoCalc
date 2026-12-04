@@ -1,6 +1,6 @@
-# Mellivora PicoCalc Application ABI
+# Pico/OS Application ABI
 
-This document is the normative contract for native `.mapp` applications. It
+This document is the normative contract for native `.bite` and legacy `.mapp` applications. Both extensions currently use the same MAPP container; the extension does not determine the ABI version. It
 is written directly from the verified implementation. The executable
 counterpart is [`picocalc/src/mapp.h`](../picocalc/src/mapp.h): its type
 definitions, constants, and compile-time assertions define the binary layout,
