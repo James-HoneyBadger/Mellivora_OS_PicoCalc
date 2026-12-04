@@ -15,7 +15,7 @@ test_hub.py  indexer + gallery tests, including the C cross-check
 1. A developer creates a repository from [`template/`](template) and adds
    the **`picoos-app`** topic.
 2. Tagging `v1.0.0` runs that repository's own workflow: it builds
-   `NAME.mapp`, writes `NAME.mapp.sha256`, renders a screenshot with the
+   `NAME.bite`, writes `NAME.bite.sha256`, renders a screenshot with the
    simulator, and attaches all three to a GitHub release.
 3. Our scheduled workflow discovers the topic, indexes every release asset,
    and builds `index.json` plus a gallery. Deployment to Pages is optional.

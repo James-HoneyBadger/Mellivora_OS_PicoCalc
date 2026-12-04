@@ -36,9 +36,9 @@ RASH is an independent UNIX-inspired command interpreter, not a UNIX or POSIX sh
 | **Storage** | FAT16/FAT32 with VFAT long names, browsing, editing, hex inspection, recursive operations, RAM disk, verified backups |
 | **Languages** | BASIC, Tiny C subset, and Forth, each runnable from the shell, a script file, or the launcher |
 | **Apps** | Notes, todo, planner, journal, habits, bookmarks, paint, sprite editor, games, dashboard, launcher |
-| **Modules** | Relocatable `.mapp` binaries loaded from the SD card into a RAM arena with a versioned C ABI — no reflash |
+| **BITE (Badger Instruction Transfer Executable)** | Relocatable `.bite` binaries loaded from the SD card into a RAM arena with a versioned C ABI — no reflash |
 | **Networking** | Wi-Fi, DNS, NTP, HTTP, certificate-verified HTTPS, IRC, and telnet (Pico 2 W) |
-| **Packages** | `mpkg` installs `.mapp` modules, themes, and scripts after checking a SHA-256 digest (Pico 2 W) |
+| **Packages** | `mpkg` installs `.bite` modules, themes, and scripts after checking a SHA-256 digest (Pico 2 W) |
 | **Workbench** | Full-screen VT100 terminal, `i2cdetect`, GPIO/PWM control, and XMODEM/YMODEM file transfer |
 | **Diagnostics** | Live `sysinfo` view of estimated core load, heap fragmentation, SD throughput, and battery state |
 
@@ -88,7 +88,7 @@ Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/PicoOS/relea
 the root of a FAT16- or FAT32-formatted card. It provides:
 
 ```text
-/apps     sample BASIC, Tiny C, and Forth programs (plus room for .mapp files)
+/apps     sample BASIC, Tiny C, and Forth programs (plus room for .bite files)
 /themes   OCEAN.THM and AMBER.THM palettes
 /bin      example shell script
 /docs     offline copies of this documentation
@@ -159,12 +159,14 @@ BASIC, Tiny C, and Forth are interpreted. For a compiled module with the full
 C ABI (display, keyboard, FAT, timers, network), build with the host SDK:
 
 ```bash
-make -C tools/sdk                        # builds build/hello.mapp
+make -C tools/sdk                        # builds build/hello.bite
 make -C tools/sdk APP=myapp APP_NAME="My App"
 ```
 
-Copy `tools/sdk/build/myapp.mapp` to `/apps` and it appears in the launcher.
-See [tools/sdk/README.md](tools/sdk/README.md) for the ABI and the `.mapp`
+Legacy `.mapp` files remain recognized; BITE uses the same binary container and ABI.
+
+Copy `tools/sdk/build/myapp.bite` to `/apps` and it appears in the launcher.
+See [tools/sdk/README.md](tools/sdk/README.md) for the ABI and the `.bite`
 container format. Native modules run with firmware privileges and are not
 sandboxed; the home-screen launcher and `mpkg install` run them the same way,
 so only install modules from sources you trust. BASIC, Tiny C, and Forth are
@@ -228,7 +230,7 @@ tests, and troubleshooting are covered in [docs/INSTALL.md](docs/INSTALL.md).
 | [Architecture](docs/ARCHITECTURE.md) | Boot flow, modules, cores, and subsystem pipelines |
 | [Technical reference](docs/TECHNICAL_REFERENCE.md) | Runtime behavior, persistence, and resource limits |
 | [Hardware reference](docs/HARDWARE.md) | Board variants, pin map, SD layout, and interfaces |
-| [App SDK](tools/sdk/README.md) | Build a standalone `.mapp` module |
+| [App SDK](tools/sdk/README.md) | Build a standalone `.bite` module |
 | [Programmer's guide](docs/PROGRAMMING_GUIDE.md) | Source layout, development, and testing |
 | [Contributing](docs/CONTRIBUTING.md) | Style, quality gates, and pull request checklist |
 | [Feature ideas](docs/FEATURE_IDEAS.md) | Candidate enhancements, not a committed roadmap |
@@ -241,7 +243,7 @@ tests, and troubleshooting are covered in [docs/INSTALL.md](docs/INSTALL.md).
 - `picocalc/tests/` — host-side tests, including FAT tests with a simulated SD card
 - `docs/` — user, developer, hardware, and architecture documentation
 - `docs/flasher/` — self-contained browser installer (source; Pages deployment not configured)
-- `tools/sdk/` — host SDK and sample for relocatable `.mapp` modules
+- `tools/sdk/` — host SDK and sample for relocatable `.bite` modules
 - `tools/sdcard/` — SD card starter pack builder and sample content
 - `tools/` — command-documentation and quality-check scripts
 - GitHub Releases — versioned firmware images, checksums and starter pack

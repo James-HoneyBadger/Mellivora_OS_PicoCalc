@@ -21,7 +21,7 @@ PicoCalc hardware. The main security areas are:
 Pico/OS is a single-address-space hobby OS. The RP2040 and RP2350 have no
 memory-management unit, so there is no process isolation:
 
-- **Native `.mapp` modules run with the same privileges as the firmware.**
+- **Native `.bite` modules run with the same privileges as the firmware.**
   The loader's header, relocation, and size validation is defense-in-depth
   against malformed files, not a sandbox, and provides no memory isolation.
   The home-screen launcher and `mpkg install` both execute native modules,

@@ -66,7 +66,7 @@
   <g>
     <rect x="26" y="192" width="262" height="104" rx="12" fill="#121a1f" stroke="#243038"/>
     <text x="42" y="216" class="t h">Relocatable modules</text>
-    <text x="42" y="238" class="t i">.mapp loads from SD into a RAM arena</text>
+    <text x="42" y="238" class="t i">.bite loads from SD into a RAM arena</text>
     <text x="42" y="256" class="t i">Versioned C ABI: display, keys, FAT, timers, net</text>
     <rect x="42" y="266" width="96" height="20" rx="5" fill="#0a1014" stroke="#1d2a31"/>
     <text x="49" y="280" class="t tag" fill="#5cc8c0">tools/sdk</text>
@@ -87,7 +87,7 @@
     <rect x="578" y="192" width="276" height="104" rx="12" fill="#121a1f" stroke="#243038"/>
     <text x="594" y="216" class="t h">Package manager</text>
     <text x="594" y="238" class="t i">mpkg: HTTPS index, SHA-256 verified installs</text>
-    <text x="594" y="256" class="t i">.mapp to /apps, themes to /themes, scripts to /bin</text>
+    <text x="594" y="256" class="t i">.bite to /apps, themes to /themes, scripts to /bin</text>
     <rect x="594" y="266" width="84" height="20" rx="5" fill="#0a1014" stroke="#1d2a31"/>
     <text x="601" y="280" class="t tag" fill="#e8c15a">mpkg</text>
     <rect x="686" y="266" width="88" height="20" rx="5" fill="#0a1014" stroke="#1d2a31"/>

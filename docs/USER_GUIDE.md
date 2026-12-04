@@ -508,7 +508,7 @@ wifi disconnect
 
 ### Install packages with mpkg
 
-`mpkg` installs verified `.mapp` modules, themes, and scripts from a
+`mpkg` installs verified `.bite` modules, themes, and scripts from a
 repository you trust. It needs a PEM certificate authority at `/CA.CRT` and a
 valid clock, because every transfer is certificate-verified HTTPS.
 

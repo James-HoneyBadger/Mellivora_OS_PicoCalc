@@ -198,8 +198,8 @@ Destinations are fixed by package kind: `mapp` → `/apps`, `theme` →
       "name": "hello",
       "version": "1.0.0",
       "kind": "mapp",
-      "file": "hello.mapp",
-      "url": "https://example.org/pkgs/hello-1.0.0.mapp",
+      "file": "hello.bite",
+      "url": "https://example.org/pkgs/hello-1.0.0.bite",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "size": 4096,
       "description": "Hello world module"

@@ -12,7 +12,7 @@ This directory contains the active firmware implementation for Pico/OS on PicoCa
 - mini games including snake, dice, coin, and guess
 - calculator, BASIC, and Tiny C environments
 - WiFi networking with TCP, DNS, NTP, HTTP, IRC, and telnet (Pico 2W only)
-- removable `/apps/` launcher apps (`.mapp`, BASIC, Tiny C, and Forth scripts)
+- removable `/apps/` launcher apps (`.bite`, BASIC, Tiny C, and Forth scripts)
 - bounded RAM disk (up to 8 KiB on RP2040 and 64 KiB on RP2350, allocated from available heap)
 
 ## Build
@@ -53,7 +53,7 @@ Useful entry points:
 - `tcc`
 
 Third-party applications can be built with `make -C tools/sdk`; see
-[the SDK guide](../tools/sdk/README.md) for the `.mapp` format and C ABI.
+[the SDK guide](../tools/sdk/README.md) for the `.bite` format and C ABI.
 
 ## Documentation
 

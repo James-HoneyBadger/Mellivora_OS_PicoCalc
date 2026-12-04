@@ -200,7 +200,7 @@ static void _catalog_add(const char *short_name, const char *long_name,
     if (is_dir) return;
     const char *name = (long_name && *long_name) ? long_name : short_name;
     mapp_app_kind_t kind;
-    if (_ends_with_ci(name, ".mapp")) kind = MAPP_APP_THUMB;
+    if (_ends_with_ci(name, ".bite") || _ends_with_ci(name, ".mapp")) kind = MAPP_APP_THUMB;
     else if (_ends_with_ci(name, ".bas")) kind = MAPP_APP_BASIC;
     else if (_ends_with_ci(name, ".c")) kind = MAPP_APP_TINYC;
     else if (_ends_with_ci(name, ".fth")) kind = MAPP_APP_FORTH;
@@ -668,7 +668,7 @@ static bool _bytecode_run(const uint8_t *code, uint32_t length) {
 static const char *_mapp_status_message(mapp_image_status_t status) {
     switch (status) {
     case MAPP_IMAGE_OK: return "ok";
-    case MAPP_IMAGE_BAD_MAGIC: return "not a .mapp file";
+    case MAPP_IMAGE_BAD_MAGIC: return "not a BITE or legacy MAPP file";
     case MAPP_IMAGE_BAD_VERSION: return "unsupported file format version";
     case MAPP_IMAGE_BAD_LAYOUT: return "corrupt or truncated header";
     case MAPP_IMAGE_BAD_ABI: return "unsupported ABI version";
@@ -677,7 +677,7 @@ static const char *_mapp_status_message(mapp_image_status_t status) {
     case MAPP_IMAGE_BAD_CAPABILITIES: return "missing required capability";
     case MAPP_IMAGE_BAD_MEMORY: return "needs more memory than this board has";
     }
-    return "invalid .mapp file";
+    return "invalid BITE executable";
 }
 
 static mapp_image_status_t _load_mapp(const char *path) {
@@ -799,20 +799,24 @@ bool mapp_run(const char *name) {
 
     for (int32_t i = 0; i < count; i++) {
         const mapp_app_t *app = mapp_catalog_get((uint32_t)i);
-        if (!app || !app->filename[0]) continue;
-
-        /* Match the full filename, then the stem without its extension. */
-        if (ci_eq(app->filename, name)) {
+        if (app && ci_eq(app->filename, name)) {
             mapp_launch(app);
             return true;
         }
-        char stem[256];
-        _copy_string(stem, sizeof stem, app->filename);
-        char *dot = strrchr(stem, '.');
-        if (dot) *dot = '\0';
-        if (ci_eq(stem, name)) {
-            mapp_launch(app);
-            return true;
+    }
+    for (int pass = 0; pass < 2; pass++) {
+        for (int32_t i = 0; i < count; i++) {
+            const mapp_app_t *app = mapp_catalog_get((uint32_t)i);
+            if (!app || !app->filename[0]) continue;
+            if (_ends_with_ci(app->filename, ".bite") != (pass == 0)) continue;
+            char stem[256];
+            _copy_string(stem, sizeof stem, app->filename);
+            char *dot = strrchr(stem, '.');
+            if (dot) *dot = '\0';
+            if (ci_eq(stem, name)) {
+                mapp_launch(app);
+                return true;
+            }
         }
     }
     return false;

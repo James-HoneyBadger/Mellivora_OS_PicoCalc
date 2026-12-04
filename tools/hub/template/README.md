@@ -1,7 +1,7 @@
 # An app for Pico/OS on the PicoCalc
 
 This repository is a ready-to-use Pico/OS app: it builds an installable
-`.mapp`, runs the same source on your desktop, and publishes a release that
+`.bite`, runs the same source on your desktop, and publishes a release that
 the package manager can find.
 
 ## Build and try it
@@ -9,10 +9,10 @@ the package manager can find.
 ```sh
 git clone https://github.com/James-HoneyBadger/PicoOS.git PicoOS
 make PICOOS=PicoOS sim     # see it run here
-make PICOOS=PicoOS         # build/myapp.mapp
+make PICOOS=PicoOS         # build/myapp.bite
 ```
 
-Copy `build/myapp.mapp` to `/apps/` on the PicoCalc's microSD card and it
+Copy `build/myapp.bite` to `/apps/` on the PicoCalc's microSD card and it
 appears in the launcher.
 
 ## Make it yours
@@ -31,7 +31,7 @@ in the Pico/OS repository.
 1. Add the `picoos-app` topic to this repository (Settings → Topics).
 2. Tag a release: `git tag v1.0.0 && git push origin v1.0.0`.
 
-The included workflow builds the `.mapp`, renders a screenshot with the
+The included workflow builds the `.bite`, renders a screenshot with the
 simulator, and attaches both to the release. On the PicoCalc 2 W:
 
 ```sh
@@ -42,7 +42,7 @@ mpkg install myapp
 
 ## Notes
 
-- `.mapp` files are native code with the same privileges as the firmware.
+- `.bite` files are native code with the same privileges as the firmware.
   Only install apps you trust; the package manager verifies the SHA-256
   digest from the release published by this workflow.
 - Keep the surface at 160×160 or smaller so the app also runs on the

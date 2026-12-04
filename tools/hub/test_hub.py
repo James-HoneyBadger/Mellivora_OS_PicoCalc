@@ -134,6 +134,7 @@ def checks():
 
     # 2. Asset extensions map to the three kinds mpkg installs.
     assert indexer.KIND_BY_EXT[".mapp"] == "mapp"
+    assert indexer.KIND_BY_EXT[".bite"] == "mapp"
     assert indexer.KIND_BY_EXT[".thm"] == "theme"
     assert indexer.KIND_BY_EXT[".sh"] == "script"
     assert ".txt" not in indexer.KIND_BY_EXT

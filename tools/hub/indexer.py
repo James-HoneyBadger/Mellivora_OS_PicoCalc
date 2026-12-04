@@ -2,7 +2,7 @@
 """Build an mpkg repository index from GitHub repositories.
 
 Any repository carrying the `picoos-app` topic can be indexed. For each
-release asset ending in `.mapp`, `.thm`, or `.sh` the indexer records the
+release asset ending in `.bite`, legacy `.mapp`, `.thm`, or `.sh` the indexer records the
 download URL, size, and (when the release publishes it) the SHA-256 digest
 taken from a sibling `<asset>.sha256` file. Nothing is uploaded; the index
 is a static JSON file that `mpkg` already knows how to read.
@@ -38,7 +38,7 @@ LIMIT_DESC = 64
 LIMIT_SIZE = 1048576  # MPKG_SIZE_MAX: package size must be in (0, LIMIT_SIZE]
 TOPIC = "picoos-app"
 LEGACY_TOPIC = "mellivora-app"
-KIND_BY_EXT = {".mapp": "mapp", ".thm": "theme", ".sh": "script", ".bas": "script",
+KIND_BY_EXT = {".bite": "mapp", ".mapp": "mapp", ".thm": "theme", ".sh": "script", ".bas": "script",
                ".fth": "script", ".c": "script"}
 # Real tags vary: v1.2.3, 1.2.3, release-1.2.3. Find the first dotted triple
 # that is not part of a longer number.
@@ -170,6 +170,12 @@ def packages_for_repo(repo, token=None, include_prerelease=False, download=True)
         asset for asset in assets
         if os.path.splitext(asset.get("name", ""))[1].lower() in KIND_BY_EXT
     ]
+
+    bite_stems = {os.path.splitext(a["name"])[0].lower() for a in installable
+                  if a["name"].lower().endswith(".bite")}
+    installable = [a for a in installable
+                   if not (a["name"].lower().endswith(".mapp") and
+                           os.path.splitext(a["name"])[0].lower() in bite_stems)]
 
     entries = []
     for asset in installable:

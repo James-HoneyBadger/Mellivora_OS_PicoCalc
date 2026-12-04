@@ -19,16 +19,22 @@ CFLAGS := -std=c11 -Os -mcpu=cortex-m0plus -mthumb -mfloat-abi=soft \
 LDFLAGS := -nostdlib -Wl,--build-id=none,--emit-relocs,--no-undefined \
 	-Wl,-T,app.ld
 
-.PHONY: all mapp clean
+.PHONY: all bite mapp clean
 
 ifeq ($(APP_SRC),)
-all: $(addprefix $(BUILD_DIR)/,$(addsuffix .mapp,$(APPS)))
+all: $(addprefix $(BUILD_DIR)/,$(addsuffix .bite,$(APPS)))
 else
-all: $(BUILD_DIR)/$(APP).mapp
+all: $(BUILD_DIR)/$(APP).bite
 endif
 
 # Single-app shorthand: `make APP=plasma`
+bite: $(BUILD_DIR)/$(APP).bite
+
+# Legacy SDK target keeps the old suffix for existing external Makefiles.
 mapp: $(BUILD_DIR)/$(APP).mapp
+
+$(BUILD_DIR)/%.mapp: $(BUILD_DIR)/%.bite
+	cp $< $@
 
 # In-tree samples compile by pattern rule; an out-of-tree source gets an
 # explicit rule so `APP_SRC` works from another checkout.
@@ -42,7 +48,7 @@ $(BUILD_DIR)/$(APP).elf: $(APP_SRC) app.ld probe_util.h ../../picocalc/src/mapp.
 	$(CC) $(INCLUDES) $(CFLAGS) $(LDFLAGS) -o $@ $(APP_SRC)
 endif
 
-$(BUILD_DIR)/%.mapp: $(BUILD_DIR)/%.elf mapp_pack.py
+$(BUILD_DIR)/%.bite: $(BUILD_DIR)/%.elf mapp_pack.py
 	$(PYTHON) mapp_pack.py --name "$(if $(APP_NAME),$(APP_NAME),$*)" $< $@
 	@echo "Built $@"
 

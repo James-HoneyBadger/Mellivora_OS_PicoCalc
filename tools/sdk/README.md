@@ -7,7 +7,7 @@ make -C tools/sdk
 ```
 
 `make` builds every sample (`hello`, `plasma`, and the three ABI probes);
-`make APP=plasma` builds just one. Any `.mapp` can be copied to `/apps/` on
+`make APP=plasma` builds just one. Any `.bite` can be copied to `/apps/` on
 the FAT32 microSD card and appears in the launcher. Build your own standalone
 C app by placing `name.c` here and running `make APP=name`.
 
@@ -78,9 +78,9 @@ palette-only animation needs. Surfaces are freed automatically when
 `mapp_main` returns.
 
 To package a bytecode instruction stream, use
-`python3 tools/sdk/mapp_pack.py --bytecode --name "Title" input.bin output.mapp`.
+`python3 tools/sdk/mapp_pack.py --bytecode --name "Title" input.bin output.bite`.
 
-`.mapp` is an executable format, not a sandbox: native code has the same
+`.bite` is an executable format, not a sandbox: native code has the same
 privileges as firmware and can corrupt the device or card. Only run apps from
 sources you trust. Apps must return from `mapp_main`; there is no process
 isolation or forced-stop mechanism.
@@ -112,7 +112,7 @@ stack underflow stops the module and reports it through the launcher.
 ## Script apps
 
 Files in `/apps/` with `.bas`, `.c`, or `.fth` extensions are listed alongside
-`.mapp` programs. `.bas` uses Pico/OS BASIC, `.c` uses the built-in Tiny C
+`.bite` programs. `.bas` uses Pico/OS BASIC, `.c` uses the built-in Tiny C
 subset (not a general C compiler), and `.fth` uses the built-in Forth subset.
 An optional first-line/early comment sets a menu title:
 
@@ -121,3 +121,5 @@ REM @app-name: My BASIC app
 // @app-name: My Tiny C app
 \ @app-name: My Forth app
 ```
+
+BITE (Badger Instruction Transfer Executable) is the preferred suffix. The binary magic remains MAPP. Use `make APP=hello mapp` for a legacy filename.

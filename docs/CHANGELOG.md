@@ -1,3 +1,8 @@
+# BITE development (Pico/OS 3.0)
+
+- Prefer .bite native executable filenames; retain .mapp recognition and existing binary magic/ABI.
+- SDK, developer deploy tools and Hub publish BITE artifacts; legacy package index kind remains compatible.
+
 # Changelog
 
 All notable changes to **Pico/OS** are documented here.

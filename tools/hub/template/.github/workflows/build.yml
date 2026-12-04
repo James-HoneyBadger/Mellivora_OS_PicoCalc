@@ -1,8 +1,8 @@
 # Build, screenshot, and publish this app on every version tag.
 #
 # A tag such as v1.0.0 produces a GitHub release containing:
-#   NAME.mapp           the installable artifact
-#   NAME.mapp.sha256    its digest (the Hub indexer prefers this sidecar)
+#   NAME.bite           the installable artifact
+#   NAME.bite.sha256    its digest (the Hub indexer prefers this sidecar)
 #   screenshot.png      the app's first frame, rendered by the simulator
 #
 # The Hub indexer finds the repository through the `picoos-app` topic and
@@ -39,19 +39,19 @@ jobs:
       - name: Render a screenshot with the simulator
         run: make PICOOS=.PicoOS sim
 
-      - name: Verify the artifact is a valid .mapp
+      - name: Verify the artifact is a valid .bite
         run: |
-          test -s build/*.mapp
+          test -s build/*.bite
           # The packer wrote a MAPP header; check the magic so a broken
           # artifact never reaches a release.
-          head -c 4 build/*.mapp | grep -q MAPP
+          head -c 4 build/*.bite | grep -q MAPP
 
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            build/*.mapp
-            build/*.mapp.sha256
+            build/*.bite
+            build/*.bite.sha256
             shots/*.png
           generate_release_notes: true
           fail_on_unmatched_files: true
