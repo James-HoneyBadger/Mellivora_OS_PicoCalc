@@ -59,7 +59,7 @@ static void _draw_name_editor(const char *progress) {
 static void _step_welcome(void) {
     const char *const lines[] = {
         "",
-        "Welcome to Mellivora OS.",
+        "Welcome to Pico/OS.",
         "",
         "A few questions and you are ready.",
         "Press Esc at any time to keep",

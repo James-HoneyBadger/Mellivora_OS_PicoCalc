@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run clang-tidy over the hardware-independent core modules and shared helpers.
-# The firmware itself is also built with -Werror for every Mellivora source.
+# The firmware itself is also built with -Werror for every Pico/OS source.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

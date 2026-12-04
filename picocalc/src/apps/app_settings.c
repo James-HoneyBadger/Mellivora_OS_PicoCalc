@@ -126,7 +126,7 @@ static bool settings_load(bool verbose) {
 static bool settings_save(bool verbose) {
     char *buf = (char *)g_app_io_buf;
     int n = snprintf(buf, APP_READ_MAX,
-                     "# Mellivora PicoCalc settings\n"
+                     "# Pico/OS settings\n"
                      "NAME=%s\n"
                      "BACKLIGHT=%d\n"
                      "HOME=%s\n"

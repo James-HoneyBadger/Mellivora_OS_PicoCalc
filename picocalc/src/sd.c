@@ -348,7 +348,7 @@ sd_result_t sd_read_block(uint32_t lba, uint8_t *buf) {
 }
 
 sd_result_t sd_write_block(uint32_t lba, const uint8_t *buf) {
-#ifdef MELLIVORA_SD_READ_ONLY
+#ifdef PICOOS_SD_READ_ONLY
     (void)lba;
     (void)buf;
     return SD_ERROR;

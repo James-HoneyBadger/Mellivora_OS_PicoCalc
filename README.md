@@ -1,8 +1,12 @@
-<p align="center"><img src="hb-classic-banner.svg" alt="Mellivora PicoCalc — Handheld firmware and computing tools; Honey Badger Universe" width="960"></p>
+<p align="center"><img src="hb-classic-banner.svg" alt="Pico/OS — Handheld firmware and computing tools; Honey Badger Universe LLC" width="960"></p>
 
-# Pico/OS (formerly Mellivora PicoCalc)
+# Pico/OS
 
-Mellivora PicoCalc is a compact, keyboard-driven firmware environment for the
+*Honey Badger Universe LLC*
+
+**An independent Honey Badger operating environment for the Clockwork PicoCalc.**
+
+Pico/OS is a compact, keyboard-driven firmware environment for the
 Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 (RP2350), and Pico 2 W (RP2350 with CYW43439 Wi-Fi).
 
@@ -14,13 +18,15 @@ Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 
 **Hardware review:** Pico 2 physical validation completed November 29, 2026. See [hardware validation and known limitations](docs/HARDWARE-VALIDATION.md). Other board variants are build-tested only for this baseline.
 
-**Stable download:** [v2.9.1](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/tag/v2.9.1). See the [changelog](docs/CHANGELOG.md) for release details.
+**Stable download:** [v2.9.1](https://github.com/James-HoneyBadger/PicoOS/releases/tag/v2.9.1). See the [changelog](docs/CHANGELOG.md) for release details.
 
-A shell, FAT-backed microSD storage, productivity apps, text and file
+RASH (Ratel Shell), FAT-backed microSD storage, productivity apps, text and file
 utilities, three programming environments, creative tools, games, a hardware
 workbench, and a verified package manager — in a single UF2 image.
 
-**3.0.0 release candidate:** Pico 2 W hardware smoke tests passed; Paint and BASIC accepted; other-board qualification and release integration remain in progress. See [SDK preparation](picocalc/sdk-patches/README.md).
+RASH is an independent UNIX-inspired command interpreter, not a UNIX or POSIX shell.
+
+**3.0.0 candidate:** physical Pico 2 W smoke tests, Paint and BASIC accepted. Other boards not hardware-qualified for this release. See [SDK preparation](picocalc/sdk-patches/README.md).
 
 ## Feature highlights
 
@@ -28,13 +34,13 @@ workbench, and a verified package manager — in a single UF2 image.
 
 | | |
 | --- | --- |
-| **Shell** | History, aliases, variables, tab completion, chaining, redirection, pipelines, wildcards, scripts, built-in help |
+| **RASH shell** | History, aliases, variables, tab completion, chaining, redirection, pipelines, wildcards, scripts, built-in help |
 | **Storage** | FAT16/FAT32 with VFAT long names, browsing, editing, hex inspection, recursive operations, RAM disk, verified backups |
 | **Languages** | BASIC, Tiny C subset, and Forth, each runnable from the shell, a script file, or the launcher |
 | **Apps** | Notes, todo, planner, journal, habits, bookmarks, paint, sprite editor, games, dashboard, launcher |
-| **Modules** | Relocatable `.bite` and legacy `.mapp` binaries loaded from the SD card into a RAM arena with a versioned C ABI — no reflash |
+| **BITE (Badger Instruction Transfer Executable)** | Relocatable `.bite` binaries loaded from the SD card into a RAM arena with a versioned C ABI — no reflash |
 | **Networking** | Wi-Fi, DNS, NTP, HTTP, certificate-verified HTTPS, IRC, and telnet (Pico 2 W) |
-| **Packages** | `mpkg` installs `.mapp` modules, themes, and scripts after checking a SHA-256 digest (Pico 2 W) |
+| **Packages** | `mpkg` installs `.bite` modules, themes, and scripts after checking a SHA-256 digest (Pico 2 W) |
 | **Workbench** | Full-screen VT100 terminal, `i2cdetect`, GPIO/PWM control, and XMODEM/YMODEM file transfer |
 | **Diagnostics** | Live `sysinfo` view of estimated core load, heap fragmentation, SD throughput, and battery state |
 
@@ -43,7 +49,7 @@ are readable text on the card; protect it accordingly.
 
 ## Running on Real Hardware
 
-Original workbench photographs of Mellivora PicoCalc in use. The menu and
+Original workbench photographs of the system in use. The menu and
 Tetris photographs have been rotated upright; no AI enhancement or simulated
 screen content has been added.
 
@@ -57,7 +63,7 @@ screen content has been added.
 
 ### 1. Flash
 
-For the optional browser installer (currently source-only), download [its HTML file](https://raw.githubusercontent.com/James-HoneyBadger/Mellivora_OS_PicoCalc/main/docs/flasher/index.html) and open it locally in Chromium:
+For the optional browser installer (currently source-only), download [its HTML file](https://raw.githubusercontent.com/James-HoneyBadger/PicoOS/main/docs/flasher/index.html) and open it locally in Chromium:
 it validates the UF2 family, shows the SHA-256 digest, copies the file to a
 mounted `RPI-RP2` drive in Chromium browsers, and opens a serial console.
 
@@ -65,9 +71,9 @@ Or do it by hand:
 
 | Board | Firmware image |
 | --- | --- |
-| Pico (RP2040) | [v2.9.1 pico UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/mellivora_v2.9.1_pico.uf2) |
-| Pico 2 (RP2350) | [v2.9.1 pico2 UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/mellivora_v2.9.1_pico2.uf2) |
-| Pico 2 W (RP2350 + Wi-Fi) | [v2.9.1 pico2w UF2](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/mellivora_v2.9.1_pico2w.uf2) |
+| Pico (RP2040) | [v2.9.1 pico UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico.uf2) |
+| Pico 2 (RP2350) | [v2.9.1 pico2 UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico2.uf2) |
+| Pico 2 W (RP2350 + Wi-Fi) | [v2.9.1 pico2w UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico2w.uf2) |
 
 1. Disconnect the PicoCalc from USB.
 2. Hold **BOOTSEL** while reconnecting the USB cable.
@@ -75,16 +81,16 @@ Or do it by hand:
 4. Copy the matching UF2 to the drive and wait for the reboot.
 
 Newer images are attached to
-[GitHub Releases](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases)
+[GitHub Releases](https://github.com/James-HoneyBadger/PicoOS/releases)
 together with `SHA256SUMS`. The release also includes the optional SD card starter pack.
 
 ### 2. Prepare the SD card
 
-Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/download/v2.9.1/sd_starter_pack.zip) (optional; a blank FAT card works), then copy its contents to
+Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/sd_starter_pack.zip) (optional; a blank FAT card works), then copy its contents to
 the root of a FAT16- or FAT32-formatted card. It provides:
 
 ```text
-/apps     sample BASIC, Tiny C, and Forth programs (plus room for .mapp files)
+/apps     sample BASIC, Tiny C, and Forth programs (plus room for .bite files)
 /themes   OCEAN.THM and AMBER.THM palettes
 /bin      example shell script
 /docs     offline copies of this documentation
@@ -155,12 +161,14 @@ BASIC, Tiny C, and Forth are interpreted. For a compiled module with the full
 C ABI (display, keyboard, FAT, timers, network), build with the host SDK:
 
 ```bash
-make -C tools/sdk                        # builds build/hello.mapp
+make -C tools/sdk                        # builds build/hello.bite
 make -C tools/sdk APP=myapp APP_NAME="My App"
 ```
 
-Copy `tools/sdk/build/myapp.mapp` to `/apps` and it appears in the launcher.
-See [tools/sdk/README.md](tools/sdk/README.md) for the ABI and the `.mapp`
+Legacy `.mapp` files remain recognized; BITE uses the same binary container and ABI.
+
+Copy `tools/sdk/build/myapp.bite` to `/apps` and it appears in the launcher.
+See [tools/sdk/README.md](tools/sdk/README.md) for the ABI and the `.bite`
 container format. Native modules run with firmware privileges and are not
 sandboxed; the home-screen launcher and `mpkg install` run them the same way,
 so only install modules from sources you trust. BASIC, Tiny C, and Forth are
@@ -224,7 +232,7 @@ tests, and troubleshooting are covered in [docs/INSTALL.md](docs/INSTALL.md).
 | [Architecture](docs/ARCHITECTURE.md) | Boot flow, modules, cores, and subsystem pipelines |
 | [Technical reference](docs/TECHNICAL_REFERENCE.md) | Runtime behavior, persistence, and resource limits |
 | [Hardware reference](docs/HARDWARE.md) | Board variants, pin map, SD layout, and interfaces |
-| [App SDK](tools/sdk/README.md) | Build a standalone `.mapp` module |
+| [App SDK](tools/sdk/README.md) | Build a standalone `.bite` module |
 | [Programmer's guide](docs/PROGRAMMING_GUIDE.md) | Source layout, development, and testing |
 | [Contributing](docs/CONTRIBUTING.md) | Style, quality gates, and pull request checklist |
 | [Feature ideas](docs/FEATURE_IDEAS.md) | Candidate enhancements, not a committed roadmap |
@@ -237,7 +245,7 @@ tests, and troubleshooting are covered in [docs/INSTALL.md](docs/INSTALL.md).
 - `picocalc/tests/` — host-side tests, including FAT tests with a simulated SD card
 - `docs/` — user, developer, hardware, and architecture documentation
 - `docs/flasher/` — self-contained browser installer (source; Pages deployment not configured)
-- `tools/sdk/` — host SDK and sample for relocatable `.mapp` modules
+- `tools/sdk/` — host SDK and sample for relocatable `.bite` modules
 - `tools/sdcard/` — SD card starter pack builder and sample content
 - `tools/` — command-documentation and quality-check scripts
 - GitHub Releases — versioned firmware images, checksums and starter pack

@@ -1,5 +1,5 @@
 /*
- * lwipopts.h — lwIP configuration for Mellivora OS PicoCalc (Pico 2W)
+ * lwipopts.h — lwIP configuration for Pico/OS (Pico 2W)
  *
  * Tuned for a memory-constrained embedded shell with basic TCP/UDP
  * networking over CYW43 WiFi.

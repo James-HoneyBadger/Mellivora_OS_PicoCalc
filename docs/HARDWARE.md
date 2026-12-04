@@ -1,6 +1,6 @@
 # Hardware Reference
 
-This page documents the physical interfaces Mellivora OS uses on the
+This page documents the physical interfaces Pico/OS uses on the
 Clockwork PicoCalc.
 
 ## Supported Boards
@@ -179,6 +179,6 @@ deployment.
 ## Battery
 
 The PicoCalc co-processor manages battery charging and reports state of
-charge as a percentage (0-100) via I2C register `0x0B`. Mellivora reads
+charge as a percentage (0-100) via I2C register `0x0B`. Pico/OS reads
 this via `kbd_battery_percent()` and shows it in the status bar; warnings
 trigger below 15 %.

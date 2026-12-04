@@ -131,7 +131,7 @@ void app_hexedit(const char *arg) {
         print_line("hexedit: file not found; starting empty buffer");
     }
 
-    print_line("Mellivora hex editor");
+    print_line("Pico/OS hex editor");
     print_line("Commands: view [OFF [LEN]], set OFF HH.., ascii OFF TEXT, fill OFF LEN HH");
     print_line("          resize N, save, saveas PATH, info, quit");
     if (len > 0) app_hexedit_dump(buf, len, 0, 128);

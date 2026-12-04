@@ -1,37 +1,37 @@
-# An app for Mellivora OS on the PicoCalc
+# An app for Pico/OS on the PicoCalc
 
-This repository is a ready-to-use Mellivora app: it builds an installable
-`.mapp`, runs the same source on your desktop, and publishes a release that
+This repository is a ready-to-use Pico/OS app: it builds an installable
+`.bite`, runs the same source on your desktop, and publishes a release that
 the package manager can find.
 
 ## Build and try it
 
 ```sh
-git clone https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc.git
-make MELLIVORA=Mellivora_OS_PicoCalc sim     # see it run here
-make MELLIVORA=Mellivora_OS_PicoCalc         # build/myapp.mapp
+git clone https://github.com/James-HoneyBadger/PicoOS.git PicoOS
+make PICOOS=PicoOS sim     # see it run here
+make PICOOS=PicoOS         # build/myapp.bite
 ```
 
-Copy `build/myapp.mapp` to `/apps/` on the PicoCalc's microSD card and it
+Copy `build/myapp.bite` to `/apps/` on the PicoCalc's microSD card and it
 appears in the launcher.
 
 ## Make it yours
 
 | File | What to change |
 | --- | --- |
-| `mellivora.json` | App name, title, description, entry source |
+| `PicoOS.json` | App name, title, description, entry source |
 | `src/myapp.c` | The app itself - start with `mapp_main` |
 
 The ABI reference, including the graphics and audio calls this template
-uses, is [`tools/sdk/README.md`](https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/blob/main/tools/sdk/README.md)
-in the Mellivora repository.
+uses, is [`tools/sdk/README.md`](https://github.com/James-HoneyBadger/PicoOS/blob/main/tools/sdk/README.md)
+in the Pico/OS repository.
 
 ## Publish
 
-1. Add the `mellivora-app` topic to this repository (Settings → Topics).
+1. Add the `picoos-app` topic to this repository (Settings → Topics).
 2. Tag a release: `git tag v1.0.0 && git push origin v1.0.0`.
 
-The included workflow builds the `.mapp`, renders a screenshot with the
+The included workflow builds the `.bite`, renders a screenshot with the
 simulator, and attaches both to the release. On the PicoCalc 2 W:
 
 ```sh
@@ -42,7 +42,7 @@ mpkg install myapp
 
 ## Notes
 
-- `.mapp` files are native code with the same privileges as the firmware.
+- `.bite` files are native code with the same privileges as the firmware.
   Only install apps you trust; the package manager verifies the SHA-256
   digest from the release published by this workflow.
 - Keep the surface at 160×160 or smaller so the app also runs on the

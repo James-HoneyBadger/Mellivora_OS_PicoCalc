@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""mdev — build, simulate, and deploy Mellivora apps.
+"""mdev — build, simulate, and deploy Pico/OS apps.
 
-    mdev build NAME            build tools/sdk/NAME.c into NAME.mapp (ARM)
+    mdev build NAME            build tools/sdk/NAME.c into NAME.bite (ARM)
     mdev sim NAME              run the same source under the host simulator
-    mdev run NAME --port X     deploy NAME.mapp to /apps over XMODEM and run it
+    mdev run NAME --port X     deploy NAME.bite to /apps over XMODEM and run it
 
 `run` needs pyserial (pip install pyserial) and the PicoCalc's USB serial
 port. The transfer itself is a self-contained XMODEM sender in this file,
@@ -164,7 +164,7 @@ def _read_one(serial, timeout):
 
 def cmd_build(name):
     subprocess.run(["make", "-C", SDK, "APP=%s" % name], check=True)
-    artifact = os.path.join(SDK, "build", "%s.mapp" % name)
+    artifact = os.path.join(SDK, "build", "%s.bite" % name)
     print("built %s" % artifact)
     return artifact
 
@@ -194,12 +194,12 @@ def cmd_run(name, port, baud, launch, watch):
         _drain(device)
 
         # Start the receiver on the device.
-        device.write(b"xmodem recv /apps/%s.mapp -p usb\r" % name.encode())
+        device.write(b"xmodem recv /apps/%s.bite -p usb\r" % name.encode())
         sender = XModemSender(lambda timeout: _read_one(device, timeout), device.write)
         with open(artifact, "rb") as payload:
             data = payload.read()
         sent = sender.send(data)
-        print("xmodem: %d bytes -> /apps/%s.mapp" % (sent, name))
+        print("xmodem: %d bytes -> /apps/%s.bite" % (sent, name))
 
         if launch:
             time.sleep(1.0)

@@ -32,8 +32,8 @@ jobs:
       - name: Upload UF2 artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mellivora-picocalc-uf2
-          path: picocalc/build/mellivora_picocalc.uf2
+          name: picoos-picocalc-uf2
+          path: picocalc/build/PicoOS.uf2
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@v3

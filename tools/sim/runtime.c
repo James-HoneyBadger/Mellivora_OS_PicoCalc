@@ -1,5 +1,5 @@
 /*
- * tools/sim/runtime.c — host-side implementation of the Mellivora app ABI.
+ * tools/sim/runtime.c — host-side implementation of the Pico/OS app ABI.
  *
  * Links the very same core/gfx.c and core/mixer.c the firmware uses, so an
  * app that builds for the PicoCalc also builds for the desktop:

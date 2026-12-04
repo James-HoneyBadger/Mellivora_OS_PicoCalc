@@ -32,9 +32,9 @@ if ! command -v "$NM_BIN" >/dev/null 2>&1; then
 fi
 
 declare -A ELFS=(
-    [pico]="picocalc/build/mellivora_picocalc.elf"
-    [pico2]="picocalc/build-pico2/mellivora_picocalc.elf"
-    [pico2w]="picocalc/build-pico2w/mellivora_picocalc.elf"
+    [pico]="picocalc/build/PicoOS.elf"
+    [pico2]="picocalc/build-pico2/PicoOS.elf"
+    [pico2w]="picocalc/build-pico2w/PicoOS.elf"
 )
 # Usable budgets: flash size, and RAM minus a 32 KiB stack reserve.
 declare -A FLASH_BUDGET=( [pico]=2097152 [pico2]=4194304 [pico2w]=4194304 )

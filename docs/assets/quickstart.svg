@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 250" width="880" height="250" role="img" aria-labelledby="title desc">
-  <title id="title">Mellivora PicoCalc quick start</title>
+  <title id="title">Pico/OS quick start</title>
   <desc id="desc">Four steps: hold BOOTSEL and connect USB, copy the matching UF2, copy the starter pack to a FAT32 card, then mount and open the launcher.</desc>
   <defs>
     <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
@@ -26,7 +26,7 @@
   <rect width="880" height="250" rx="16" fill="#0b0f12"/>
   <rect x="1" y="1" width="878" height="248" rx="15.5" fill="none" stroke="#243038"/>
 
-  <text x="26" y="34" class="t" fill="#d9e2e8" font-size="16" font-weight="700">Mellivora PicoCalc — quick start</text>
+  <text x="26" y="34" class="t" fill="#d9e2e8" font-size="16" font-weight="700">Pico/OS — quick start</text>
   <text x="26" y="54" class="t sub">Four steps, about three minutes.</text>
 
   <!-- connectors -->
@@ -62,7 +62,7 @@
     <text x="257" y="134" class="t sub">Match the board:</text>
     <text x="257" y="150" class="t sub">pico, pico2, pico2w.</text>
     <rect x="257" y="166" width="154" height="30" rx="6" fill="#0a1014" stroke="#1d2a31"/>
-    <text x="269" y="186" class="mono">mellivora_*.uf2</text>
+    <text x="269" y="186" class="mono">PicoOS_*.uf2</text>
   </g>
 
   <!-- step 3 -->

@@ -1,6 +1,6 @@
 # Installation and Development Setup
 
-This guide covers building Mellivora PicoCalc, flashing a board, preparing
+This guide covers building Pico/OS, flashing a board, preparing
 storage, and diagnosing common setup problems.
 
 ## Supported hardware
@@ -59,9 +59,9 @@ Generated UF2 files:
 
 | Board | Output |
 | --- | --- |
-| Pico | `picocalc/build/mellivora_picocalc.uf2` |
-| Pico 2 | `picocalc/build-pico2/mellivora_picocalc_pico2.uf2` |
-| Pico 2 W | `picocalc/build-pico2w/mellivora_picocalc_pico2w.uf2` |
+| Pico | `picocalc/build/PicoOS.uf2` |
+| Pico 2 | `picocalc/build-pico2/PicoOS_pico2.uf2` |
+| Pico 2 W | `picocalc/build-pico2w/PicoOS_pico2w.uf2` |
 
 The build configuration reads the project version and repository slug from
 the root `VERSION` and `REPOSITORY` files. For the main project source tree,

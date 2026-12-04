@@ -1,20 +1,20 @@
 # Build this app for the PicoCalc and for the desktop.
 #
-#   make            -> build/NAME.mapp   (copy to /apps on the SD card)
+#   make            -> build/NAME.bite   (copy to /apps on the SD card)
 #   make sim        -> run here, screenshot in shots/
-#   make release    -> build/NAME.mapp plus its .sha256 sidecar
+#   make release    -> build/NAME.bite plus its .sha256 sidecar
 #
-# MELLIVORA points at a Mellivora checkout:
-#   make MELLIVORA=/path/to/Mellivora_OS_PicoCalc
+# PICOOS points at a Pico/OS checkout:
+#   make PICOOS=/path/to/PicoOS
 
-MELLIVORA ?= ../Mellivora_OS_PicoCalc
-SDK := $(MELLIVORA)/tools/sdk
-SIM := $(MELLIVORA)/tools/sim
+PICOOS ?= ../PicoOS
+SDK := $(PICOOS)/tools/sdk
+SIM := $(PICOOS)/tools/sim
 BUILD := build
 
-_pkg_name  := $(shell sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' mellivora.json)
-_pkg_title := $(shell sed -n 's/.*"title"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' mellivora.json)
-_pkg_entry := $(shell sed -n 's/.*"entry"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' mellivora.json)
+_pkg_name  := $(shell sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' PicoOS.json)
+_pkg_title := $(shell sed -n 's/.*"title"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' PicoOS.json)
+_pkg_entry := $(shell sed -n 's/.*"entry"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' PicoOS.json)
 
 NAME ?= $(_pkg_name)
 TITLE ?= $(_pkg_title)
@@ -22,11 +22,11 @@ ENTRY ?= $(_pkg_entry)
 
 .PHONY: all sim release clean check
 
-all: check $(BUILD)/$(NAME).mapp
+all: check $(BUILD)/$(NAME).bite
 
 # Delegate to the upstream SDK so the flags, linker script, and packer live
 # in exactly one place.
-$(BUILD)/$(NAME).mapp: $(ENTRY) $(SDK)/app.ld
+$(BUILD)/$(NAME).bite: $(ENTRY) $(SDK)/app.ld
 	@mkdir -p $(BUILD)
 	$(MAKE) -C $(SDK) APP=$(NAME) APP_NAME="$(TITLE)" \
 		APP_SRC=$(abspath $(ENTRY)) BUILD_DIR=$(abspath $(BUILD))
@@ -38,17 +38,17 @@ sim: check
 # A release artifact plus the digest the Hub indexer prefers.
 release: all
 	@if command -v sha256sum >/dev/null 2>&1; then \
-		sha256sum $(BUILD)/$(NAME).mapp | cut -d' ' -f1 > $(BUILD)/$(NAME).mapp.sha256; \
+		sha256sum $(BUILD)/$(NAME).bite | cut -d' ' -f1 > $(BUILD)/$(NAME).bite.sha256; \
 	else \
-		shasum -a 256 $(BUILD)/$(NAME).mapp | cut -d' ' -f1 > $(BUILD)/$(NAME).mapp.sha256; \
+		shasum -a 256 $(BUILD)/$(NAME).bite | cut -d' ' -f1 > $(BUILD)/$(NAME).bite.sha256; \
 	fi
-	@echo "release: $(BUILD)/$(NAME).mapp"
-	@cat $(BUILD)/$(NAME).mapp.sha256
+	@echo "release: $(BUILD)/$(NAME).bite"
+	@cat $(BUILD)/$(NAME).bite.sha256
 
 check:
 	@test -f $(SDK)/Makefile || { \
-		echo "MELLIVORA does not point at a Mellivora checkout ($(MELLIVORA))"; \
-		echo "clone it, then re-run: make MELLIVORA=/path/to/Mellivora_OS_PicoCalc"; \
+		echo "PICOOS does not point at a Pico/OS checkout ($(PICOOS))"; \
+		echo "clone it, then re-run: make PICOOS=/path/to/PicoOS"; \
 		exit 1; }
 
 clean:

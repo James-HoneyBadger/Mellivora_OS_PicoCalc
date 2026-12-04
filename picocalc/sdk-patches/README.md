@@ -14,7 +14,7 @@ patch -p1 < /path/to/PicoOS/picocalc/sdk-patches/pico-sdk-2.3.1-picoos.patch
 From the Pico/OS checkout, configure with CMake and Ninja using Arm GNU Toolchain 14.3.Rel1:
 
 ```sh
-cmake -S picocalc -B build-release -G Ninja -DPICO_SDK_PATH=/absolute/path/to/pico-sdk-picoos -DPICO_BOARD=pico2_w -DCMAKE_BUILD_TYPE=Release -DMELLIVORA_CYW43_BACKGROUND=OFF -DMELLIVORA_SD_READ_ONLY=OFF
+cmake -S picocalc -B build-release -G Ninja -DPICO_SDK_PATH=/absolute/path/to/pico-sdk-picoos -DPICO_BOARD=pico2_w -DCMAKE_BUILD_TYPE=Release -DPICOOS_CYW43_BACKGROUND=OFF -DPICOOS_SD_READ_ONLY=OFF
 cmake --build build-release
 ```
 

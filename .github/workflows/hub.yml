@@ -1,6 +1,6 @@
 # Build the community package index and publish it alongside a gallery.
 #
-# Repositories tagged with the `mellivora-app` topic are discovered through
+# Repositories tagged with the `picoos-app` topic are discovered through
 # GitHub search, their latest release assets are indexed, and the resulting
 # index.json plus a static gallery are deployed to Pages. There is no server
 # to run: the index is a static file that `mpkg` already knows how to read,

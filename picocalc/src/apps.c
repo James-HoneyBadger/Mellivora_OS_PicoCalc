@@ -1,5 +1,5 @@
 /*
- * apps.c — Application registry for Mellivora OS PicoCalc
+ * apps.c — Application registry for Pico/OS
  *
  * Owns the name -> handler table and startup hooks. The commands
  * themselves live in apps/app_*.c.

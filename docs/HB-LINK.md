@@ -1,14 +1,14 @@
 # HB Link — live PicoCalc connectivity
 
-HB Link is an optional local-first host companion for Mellivora OS. A PicoCalc remains a fully independent computer; neither HB Link nor HB Continuum is required. No account, network service, telemetry or automatic synchronization is involved.
+HB Link is an optional local-first host companion for Pico/OS. A PicoCalc remains a fully independent computer; neither HB Link nor HB Continuum is required. No account, network service, telemetry or automatic synchronization is involved.
 
 ## Physical proof of concept — 29 November 2026
 
-Hardware: Clockwork PicoCalc with Raspberry Pi Pico 2 (RP2350), Mellivora OS v2.7.0 hardware-review firmware, Mac host, USB-to-UART console at 115200 baud.
+Hardware: Clockwork PicoCalc with Raspberry Pi Pico 2 (RP2350), Pico/OS v2.7.0 hardware-review firmware, Mac host, USB-to-UART console at 115200 baud.
 
 Demonstrated without firmware replacement or SD removal:
 
-- Host-to-device shell command: `version`, returning the actual Mellivora version and build date.
+- Host-to-device shell command: `version`, returning the actual Pico/OS version and build date.
 - Device-to-host YMODEM transfer of `/bifdiag.bas` (423 bytes).
 - Byte-for-byte comparison with an existing host backup: identical; SHA-256 `17b011e3cec634e54d7fcb7db79723992a7157ab6ddbf0bda9b82f426558fb11`.
 - Host-to-device YMODEM transfer of a new 33-byte test file, followed by a device-to-host retrieval and successful exact byte comparison.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""HB Link: local serial companion for Mellivora OS."""
+"""HB Link: local serial companion for Pico/OS."""
 import argparse
 import binascii
 import glob
@@ -88,7 +88,7 @@ def upload(s, path, destination, transport):
             s.write(b'\x04'); status=wait_for(s,{6,24})
         if status!=6:raise RuntimeError('Transfer cancelled')
         wait_for(s,{67})
-        # Current Mellivora receiver accepts a second EOT to end its session.
+        # Current Pico/OS receiver accepts a second EOT to end its session.
         s.write(b'\x04'); wait_for(s,{6,24})
         return reply(s)
     except Exception:
@@ -159,7 +159,7 @@ def archive_file(s,source,directory,transport):
     if not name or name in (".",".."):raise ValueError("Invalid source")
     target=bundle/name
     download(s,source,target,transport)
-    manifest={"source":"Mellivora PicoCalc","remote_path":source,"captured_utc":stamp,
+    manifest={"source":"Pico/OS","remote_path":source,"captured_utc":stamp,
               "sha256":hashlib.sha256(target.read_bytes()).hexdigest(),"bytes":target.stat().st_size}
     (bundle/"manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
     print(bundle)

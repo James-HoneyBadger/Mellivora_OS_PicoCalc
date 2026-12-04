@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mellivora PicoCalc — Installer</title>
-<meta name="description" content="Flash Mellivora PicoCalc firmware to a Raspberry Pi Pico, Pico 2, or Pico 2 W and prepare an SD card starter pack.">
+<title>Pico/OS — Installer</title>
+<meta name="description" content="Flash Pico/OS firmware to a Raspberry Pi Pico, Pico 2, or Pico 2 W and prepare an SD card starter pack.">
 <style>
   :root {
     --bg: #0b0f12;
@@ -131,7 +131,7 @@
       <circle cx="24" cy="14" r="1.7" fill="#e8c15a"/>
     </svg>
     <div>
-      <h1>Mellivora PicoCalc Installer</h1>
+      <h1>Pico/OS Installer</h1>
       <p class="sub">Flash firmware, then build your SD card starter pack.</p>
     </div>
   </header>
@@ -165,7 +165,7 @@
     <h2 id="s2"><span class="num">2</span>Pick the firmware</h2>
     <p class="help">
       Download a UF2 from
-      <a id="releaseLink" href="https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/latest" rel="noopener">GitHub Releases</a>,
+      <a id="releaseLink" href="https://github.com/James-HoneyBadger/PicoOS/releases/latest" rel="noopener">GitHub Releases</a>,
       then drop it here. The file is inspected locally and never uploaded.
     </p>
     <div class="drop" id="drop" tabindex="0" role="button" aria-describedby="dropHelp">
@@ -211,7 +211,7 @@
       </div>
       <div>
         <h3 style="font-size:.95rem;margin:0 0 6px">Serial console (Web Serial)</h3>
-        <p class="help">Confirm the board is running Mellivora, or send shell commands. 115200 baud, as configured by the firmware.</p>
+        <p class="help">Confirm the board is running Pico/OS, or send shell commands. 115200 baud, as configured by the firmware.</p>
         <div class="row">
           <button id="serialConnect">Connect</button>
           <button id="serialDisconnect" disabled>Disconnect</button>
@@ -234,14 +234,14 @@
       and offline documentation. Download the optional pack from the release assets. Copy its contents to a FAT16/FAT32 card.
     </p>
     <div class="row">
-      <a class="btn" id="packLink" href="https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/releases/latest" rel="noopener">Release assets and starter pack</a>
-      <a class="btn" href="https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/blob/main/docs/HARDWARE.md" rel="noopener">Hardware reference</a>
-      <a class="btn" href="https://github.com/James-HoneyBadger/Mellivora_OS_PicoCalc/blob/main/docs/USER_GUIDE.md" rel="noopener">User guide</a>
+      <a class="btn" id="packLink" href="https://github.com/James-HoneyBadger/PicoOS/releases/latest" rel="noopener">Release assets and starter pack</a>
+      <a class="btn" href="https://github.com/James-HoneyBadger/PicoOS/blob/main/docs/HARDWARE.md" rel="noopener">Hardware reference</a>
+      <a class="btn" href="https://github.com/James-HoneyBadger/PicoOS/blob/main/docs/USER_GUIDE.md" rel="noopener">User guide</a>
     </div>
     <details>
       <summary>What is on the card?</summary>
       <ul>
-        <li><code>/apps</code> — .mapp modules plus BASIC, Tiny C, and Forth scripts</li>
+        <li><code>/apps</code> — .bite modules plus BASIC, Tiny C, and Forth scripts</li>
         <li><code>/themes</code> — <code>NAME.thm</code> palettes used by <code>theme NAME</code></li>
         <li><code>/bin</code> — scripts installed by <code>mpkg</code></li>
         <li><code>/apps/repo.json</code> — package index cached by <code>mpkg update</code></li>
@@ -566,7 +566,7 @@
     $("serialState").textContent = "unsupported";
   }
 
-  const repo = "James-HoneyBadger/Mellivora_OS_PicoCalc";
+  const repo = "James-HoneyBadger/PicoOS";
   $("releaseLink").href = `https://github.com/${repo}/releases/latest`;
   $("packLink").href = `https://github.com/${repo}/releases/latest`;
 })();

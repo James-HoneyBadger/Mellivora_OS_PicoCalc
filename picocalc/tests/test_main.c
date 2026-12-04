@@ -1,5 +1,5 @@
 /*
- * test_main.c — entry point for the Mellivora host unit tests.
+ * test_main.c — entry point for the Pico/OS host unit tests.
  */
 
 #include <stdio.h>

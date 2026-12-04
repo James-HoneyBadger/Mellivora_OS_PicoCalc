@@ -1,10 +1,10 @@
-# Mellivora PicoCalc Tutorial
+# Pico/OS Tutorial
 
-This tutorial walks through a realistic first session on Mellivora PicoCalc. By the end, you will have mounted storage, created files, used the built-in apps, and tried the programming tools.
+This tutorial walks through a realistic first session on Pico/OS. By the end, you will have mounted storage, created files, used the built-in apps, and tried the programming tools.
 
 ## 1. Boot the Device
 
-After flashing the firmware, boot the device normally. You should see the shell prompt.
+After flashing the firmware, boot the device normally. You should see the RASH shell prompt.
 
 Start by checking the basics:
 
@@ -44,7 +44,7 @@ Now create a first text file:
 
 ```text
 touch HELLO.TXT
-write HELLO.TXT Welcome to Mellivora PicoCalc
+write HELLO.TXT Welcome to Pico/OS
 cat HELLO.TXT
 ```
 

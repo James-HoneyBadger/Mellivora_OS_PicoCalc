@@ -4,7 +4,7 @@
 Layout produced inside the archive:
 
     README.TXT          quick-start notes generated at build time
-    apps/               BASIC, Tiny C, Forth samples plus room for .mapp files
+    apps/               BASIC, Tiny C, Forth samples plus room for .bite files
     themes/             NAME.thm palettes for the ``theme`` command
     bin/                shell scripts
     docs/               offline copies of the user documentation
@@ -46,7 +46,7 @@ def project_version() -> str:
 
 
 def readme_text(version: str) -> str:
-    return f"""Mellivora OS {version} - SD card starter pack
+    return f"""Pico/OS {version} - SD card starter pack
 =================================================
 
 Copy the contents of this archive to the root of a FAT16 or FAT32
@@ -59,7 +59,7 @@ What is here
 ------------
 
 apps/    Sample programs. BASIC (.bas), Tiny C (.c), and Forth (.fth)
-         files appear in the launcher automatically. Drop .mapp modules
+         files appear in the launcher automatically. Drop .bite modules
          in the same folder to have them listed too.
 
 themes/  Palette files. Apply one with:   theme ocean
@@ -105,7 +105,7 @@ BASIC and Tiny C files only need a title comment on the first line:
     // @app-name: My Tiny C app
     \\ @app-name: My Forth app
 
-Native .mapp modules are built with the host SDK in tools/sdk/ of the
+Native .bite modules are built with the host SDK in tools/sdk/ of the
 source tree; see docs/PROGRAMMING_GUIDE.md.
 
 Packages (Pico 2 W only)
@@ -123,7 +123,7 @@ Packages are SHA-256 verified before they are written to the card.
 Safety
 ------
 
-.mapp modules run with full firmware privileges; there is no sandbox.
+.bite modules run with full firmware privileges; there is no sandbox.
 Only install packages and apps from sources you trust.
 """
 
@@ -190,7 +190,7 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-    print(f"Building SD starter pack for Mellivora {args.version} at {stamp}")
+    print(f"Building SD starter pack for Pico/OS {args.version} at {stamp}")
     return build(args.out, args.version)
 
 

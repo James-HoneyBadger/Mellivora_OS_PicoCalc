@@ -1,6 +1,6 @@
-# Mellivora PicoCalc Technical Reference
+# Pico/OS Technical Reference
 
-This document describes the firmware architecture, subsystem boundaries, runtime flow, persistence model, and current command surface for Mellivora PicoCalc.
+This document describes the firmware architecture, subsystem boundaries, runtime flow, persistence model, and current command surface for Pico/OS.
 
 ## 1. Hardware Target
 
@@ -23,7 +23,7 @@ The active codebase lives under `picocalc/src/`.
 
 Key modules:
 
-- `main.c` — boot flow, shell core, built-ins, command dispatch, persistence
+- `main.c` — boot flow, RASH shell core, built-ins, command dispatch, persistence
 - `apps.c` — app registry and dispatch; implementations are split across `apps/app_*.c`
 - `apps/fs.c`, `apps/text.c`, and `apps/hex.c` — filesystem, text, and hex utilities
 - `apps/app_shared.c` and `apps/app_util.c` — shared app helpers
@@ -295,19 +295,19 @@ can use the full capacity simultaneously.
 The normal firmware output is:
 
 ```text
-picocalc/build/mellivora_picocalc.uf2
+picocalc/build/PicoOS.uf2
 ```
 
 For Pico 2 (RP2350):
 
 ```text
-picocalc/build-pico2/mellivora_picocalc_pico2.uf2
+picocalc/build-pico2/PicoOS_pico2.uf2
 ```
 
 For Pico 2W (RP2350 with WiFi):
 
 ```text
-picocalc/build-pico2w/mellivora_picocalc_pico2w.uf2
+picocalc/build-pico2w/PicoOS_pico2w.uf2
 ```
 
 ## 14. Scope

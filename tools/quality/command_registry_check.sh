@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
-python3 tools/commands/build_registry.py >/tmp/mellivora-registry.out
+python3 tools/commands/build_registry.py >/tmp/picoos-registry.out
 
 MISSING_COUNT="$(grep -E '^Missing in docs:' reports/command-coverage-latest.md | awk '{print $4}')"
 if [[ -z "$MISSING_COUNT" ]]; then

@@ -1,6 +1,6 @@
-REM @app-name: Hello Mellivora
+REM @app-name: Hello Pico/OS
 10 REM The simplest possible BASIC app.
-20 PRINT "HELLO FROM MELLIVORA"
+20 PRINT "HELLO FROM PICOOS"
 30 PRINT ""
 40 LET A = 7
 50 PRINT "SEVEN SQUARED IS"

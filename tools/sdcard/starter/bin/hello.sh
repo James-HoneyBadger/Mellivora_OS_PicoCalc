@@ -1,6 +1,6 @@
 # Example shell script for the SD card starter pack.
 # Run it with:  script /bin/hello.sh
-echo Welcome to Mellivora OS
+echo Welcome to Pico/OS
 date
 df
 echo

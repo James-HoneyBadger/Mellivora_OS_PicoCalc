@@ -1,9 +1,11 @@
-# Mellivora OS Architecture
+# Pico/OS Architecture
 
 A single-image, bare-metal C11 firmware for the Clockwork PicoCalc. All builds
 use Core 1 for background services; RP2350 builds provide more SRAM for the
 heap and RAM disk. Hardware interfaces include the LCD, keyboard controller,
 SD card, and (on Pico 2 W) Wi-Fi.
+
+RASH (Ratel Shell) is the native, UNIX-inspired command interpreter. It runs within the bare-metal firmware, not a UNIX or POSIX process environment.
 
 ## Boot Flow
 
@@ -57,8 +59,8 @@ shell loop:
 | `apps/app_mpkg.c` | Package manager: HTTPS index, SHA-256 verification, SD installs (Pico 2 W only) |
 | `apps/app_hw.c` | Hardware Workbench: VT100 terminal, GPIO/PWM/I2C commands, XMODEM/YMODEM |
 | `apps/text.c`, `apps/fs.c`, `apps/hex.c` | Text, filesystem, and hex utilities |
-| `mapp.c`       | `.mapp` loader: discovery, RAM arena, relocation, and the app ABI jump table |
-| `core/`        | Portable logic with host tests: expressions, shell parsing, paths, names, regex, globs, text, history, date conversion, JSON, SHA-256, file hashing, indexed graphics surfaces, package planning, theme files and discovery, `.mapp` image validation, pin map, VT100, XMODEM, i2cdetect, and workbench commands |
+| `mapp.c`       | `.bite` loader: discovery, RAM arena, relocation, and the app ABI jump table |
+| `core/`        | Portable logic with host tests: expressions, shell parsing, paths, names, regex, globs, text, history, date conversion, JSON, SHA-256, file hashing, indexed graphics surfaces, package planning, theme files and discovery, `.bite` image validation, pin map, VT100, XMODEM, i2cdetect, and workbench commands |
 | `ui/ui.c/.h`   | Semantic colour roles, built-in and card-loaded palettes, header/footer, menus, notifications |
 | `pipe.c/.h`    | Bounded in-RAM pipeline input/output                         |
 | `console.c/.h` | Blocking line input shared by apps and the HAL                |
@@ -234,9 +236,9 @@ apps are unavailable until a card is mounted. Wi-Fi passwords in
 protected accordingly. Backup snapshots use a `FORMAT.TXT` version marker
 and restore only missing files.
 
-## Loadable apps (`.mapp`)
+## Loadable apps (`.bite`)
 
-`/apps` is enumerated at boot; `.mapp` modules appear in the launcher next
+`/apps` is enumerated at boot; `.bite` modules appear in the launcher next
 to the `.bas`, `.c`, and `.fth` scripts, which the loader also runs by
 delegating to the matching interpreter. A module is never linked into the
 firmware, so adding one needs no reflash.
@@ -250,7 +252,7 @@ The loader is split so its memory-safety decisions are testable:
   past the arena, and a relocation writes nothing unless the whole table
   validates.
 - `mapp.c` does the firmware half: it `malloc`s the 16 KiB arena per
-  launch (heap, not `.bss`, so the non-`.mapp` images do not pay for it),
+  launch (heap, not `.bss`, so the non-`.bite` images do not pay for it),
   reads the image, and calls the entry point with the API table.
 
 The ABI is a fixed jump table (`mapp_api_t`) of display, keyboard, file,
@@ -262,7 +264,7 @@ an older binary still reads.
 
 Version 2 added the graphics layer and version 3 the polyphonic audio. The
 full contract — container layout, calling convention, capability negotiation,
-validation, and ownership — is normative in [ABI.md](ABI.md). The `.mapp`
+validation, and ownership — is normative in [ABI.md](ABI.md). The `.bite`
 header is now a 128-byte v2 layout (the first 60 bytes are byte-identical to
 the legacy v1 header): it carries the required ABI version, firmware version
 range, target architecture, required capabilities, arena bounds, and reserved
@@ -297,8 +299,8 @@ specific diagnostic before execution.
   Without loops or conditionals, animation is a word sequence with `ms`
   delays; the interpreter presents once per source word.
 
-Host-side developers use `tools/sdk/`: `make` produces `hello.mapp` and
-`plasma.mapp` from plain C, and the packer turns any linked ELF into the
+Host-side developers use `tools/sdk/`: `make` produces `hello.bite` and
+`plasma.bite` from plain C, and the packer turns any linked ELF into the
 container format. `tools/sim/` runs the same sources natively against the
 real gfx/mixer cores and screenshots the last frame (no hardware, no SDL),
 and `tools/mdev/` builds, simulates, and deploys over USB with an XMODEM
@@ -388,7 +390,7 @@ curve over a centred axis cross.
 `tools/hub/` turns GitHub into the package registry, so there is no server to
 run or pay for:
 
-- `indexer.py` discovers repositories with the `mellivora-app` topic, reads
+- `indexer.py` discovers repositories with the `picoos-app` topic, reads
   each latest release, and emits the same `index.json` schema `mpkg` already
   parses. Digests come from a published `.sha256` sidecar when present and
   from hashing the artifact otherwise, because `core/mpkg.c` rejects an entry
@@ -399,7 +401,7 @@ run or pay for:
   caught a schema mismatch (unsigned entries being silently dropped) before
   a card ever saw the file.
 - `template/` is a complete app repository: `make`, `make sim`, and a tag
-  that publishes the `.mapp`, its digest, and a simulator screenshot.
+  that publishes the `.bite`, its digest, and a simulator screenshot.
 
 ## Watchdog & Recovery
 

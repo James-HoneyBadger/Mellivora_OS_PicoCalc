@@ -1,6 +1,19 @@
+# BITE development (Pico/OS 3.0)
+
+- Prefer .bite native executable filenames; retain .mapp recognition and existing binary magic/ABI.
+- SDK, developer deploy tools and Hub publish BITE artifacts; legacy package index kind remains compatible.
+
 # Changelog
 
-All notable changes to **Mellivora OS for PicoCalc** are documented here.
+All notable changes to **Pico/OS** are documented here.
+
+## Unreleased
+
+- Name the native command interpreter RASH (Ratel Shell); update startup banner, help and documentation without changing command semantics.
+
+- Pico/OS branding and PicoOS build artifacts.
+- Existing release assets, SD-card data formats and application ABI remain compatible.
+- GitHub repository rename and new firmware release are separate maintainer decisions.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 

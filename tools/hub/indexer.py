@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build an mpkg repository index from GitHub repositories.
 
-Any repository carrying the `mellivora-app` topic can be indexed. For each
-release asset ending in `.mapp`, `.thm`, or `.sh` the indexer records the
+Any repository carrying the `picoos-app` topic can be indexed. For each
+release asset ending in `.bite`, legacy `.mapp`, `.thm`, or `.sh` the indexer records the
 download URL, size, and (when the release publishes it) the SHA-256 digest
 taken from a sibling `<asset>.sha256` file. Nothing is uploaded; the index
 is a static JSON file that `mpkg` already knows how to read.
@@ -10,7 +10,7 @@ is a static JSON file that `mpkg` already knows how to read.
     python3 tools/hub/indexer.py --out build/index.json
     python3 tools/hub/indexer.py --repo alice/shmup --repo bob/themes
 
-With no --repo, the indexer queries GitHub for the `mellivora-app` topic.
+With no --repo, the indexer queries GitHub for the `picoos-app` topic.
 Set GITHUB_TOKEN to raise the API rate limit in CI.
 
 The output schema matches docs/COMMANDS.md exactly, so a generated index can
@@ -36,8 +36,9 @@ LIMIT_FILE = 48
 LIMIT_URL = 192
 LIMIT_DESC = 64
 LIMIT_SIZE = 1048576  # MPKG_SIZE_MAX: package size must be in (0, LIMIT_SIZE]
-TOPIC = "mellivora-app"
-KIND_BY_EXT = {".mapp": "mapp", ".thm": "theme", ".sh": "script", ".bas": "script",
+TOPIC = "picoos-app"
+LEGACY_TOPIC = "mellivora-app"
+KIND_BY_EXT = {".bite": "mapp", ".mapp": "mapp", ".thm": "theme", ".sh": "script", ".bas": "script",
                ".fth": "script", ".c": "script"}
 # Real tags vary: v1.2.3, 1.2.3, release-1.2.3. Find the first dotted triple
 # that is not part of a longer number.
@@ -45,7 +46,7 @@ SEMVER = re.compile(r"(?<![0-9])v?(\d+)\.(\d+)\.(\d+)(?![0-9])")
 
 
 def _request(url, token=None):
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "mellivora-hub-indexer"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "picoos-hub-indexer"}
     if token:
         headers["Authorization"] = "Bearer %s" % token
     request = urllib.request.Request(url, headers=headers)
@@ -54,7 +55,7 @@ def _request(url, token=None):
 
 
 def _request_text(url, token=None):
-    headers = {"User-Agent": "mellivora-hub-indexer"}
+    headers = {"User-Agent": "picoos-hub-indexer"}
     if token:
         headers["Authorization"] = "Bearer %s" % token
     request = urllib.request.Request(url, headers=headers)
@@ -63,7 +64,7 @@ def _request_text(url, token=None):
 
 
 def _request_bytes(url, token=None):
-    headers = {"User-Agent": "mellivora-hub-indexer"}
+    headers = {"User-Agent": "picoos-hub-indexer"}
     if token:
         headers["Authorization"] = "Bearer %s" % token
     request = urllib.request.Request(url, headers=headers)
@@ -72,25 +73,27 @@ def _request_bytes(url, token=None):
 
 
 def discover_topic_repos(token=None):
-    """Repositories tagged with the mellivora-app topic, most starred first."""
+    """Repositories tagged with the picoos-app topic, most starred first."""
     repos = []
-    page = 1
-    while True:
-        url = "%s/search/repositories?q=topic:%s&sort=stars&order=desc&per_page=50&page=%d" % (
-            GITHUB_API, TOPIC, page)
-        try:
-            payload = _request(url, token)
-        except urllib.error.HTTPError as error:
-            if error.code in (403, 422):
-                print("indexer: topic search unavailable (%d); use --repo" % error.code,
-                      file=sys.stderr)
-                return repos
-            raise
-        items = payload.get("items", [])
-        repos.extend(item["full_name"] for item in items)
-        if len(items) < 50:
-            return repos
-        page += 1
+    for topic in (TOPIC, LEGACY_TOPIC):
+        page = 1
+        while True:
+            url = "%s/search/repositories?q=topic:%s&sort=stars&order=desc&per_page=50&page=%d" % (
+                GITHUB_API, topic, page)
+            try:
+                payload = _request(url, token)
+            except urllib.error.HTTPError as error:
+                if error.code in (403, 422):
+                    print("indexer: topic search unavailable (%d); use --repo" % error.code,
+                          file=sys.stderr)
+                    break
+                raise
+            items = payload.get("items", [])
+            repos.extend(item["full_name"] for item in items)
+            if len(items) < 50:
+                break
+            page += 1
+    return list(dict.fromkeys(repos))
 
 
 def _version_from_tag(tag):
@@ -168,6 +171,12 @@ def packages_for_repo(repo, token=None, include_prerelease=False, download=True)
         if os.path.splitext(asset.get("name", ""))[1].lower() in KIND_BY_EXT
     ]
 
+    bite_stems = {os.path.splitext(a["name"])[0].lower() for a in installable
+                  if a["name"].lower().endswith(".bite")}
+    installable = [a for a in installable
+                   if not (a["name"].lower().endswith(".mapp") and
+                           os.path.splitext(a["name"])[0].lower() in bite_stems)]
+
     entries = []
     for asset in installable:
         asset_name = asset.get("name", "")
@@ -214,7 +223,7 @@ def build_index(repos, token=None, include_prerelease=False, title=None, downloa
 
     return {
         "schema": 1,
-        "name": title or "Mellivora community repository",
+        "name": title or "Pico/OS community repository",
         "packages": packages,
     }
 

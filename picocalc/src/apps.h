@@ -42,7 +42,7 @@ extern uint8_t g_app_io_buf[APP_READ_MAX + 1];
 #include "apps/fs.h"
 
 /*
- * Small compatibility layer for ported Mellivora userland utilities.
+ * Small compatibility layer for ported Pico/OS userland utilities.
  * Commands are invoked by name from the PicoLair shell.
  */
 void app_init(void);

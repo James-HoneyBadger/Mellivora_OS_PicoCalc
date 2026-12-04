@@ -212,7 +212,7 @@ void app_edit(const char *arg) {
     if (g_editor.path[0] == '\0') app_make_abs(path, g_editor.path, sizeof g_editor.path);
 
     app_draw_header("Edit");
-    print_line("Mellivora line editor");
+    print_line("Pico/OS line editor");
     print_line("Commands: status, list, append, ins, set, del, find, save, saveas, quit");
     editor_status(&g_editor);
 

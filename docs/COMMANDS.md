@@ -1,4 +1,4 @@
-# Command Reference
+# RASH Command Reference
 
 This is the canonical reference for all built-in commands and apps.
 For the user-friendly tour, see [USER_GUIDE.md](USER_GUIDE.md).
@@ -41,7 +41,7 @@ For the user-friendly tour, see [USER_GUIDE.md](USER_GUIDE.md).
 | `battery`                  | Show battery percentage and charging state             |
 | `backlight N`              | Set display/keyboard backlight level                   |
 | `echo TEXT`                | Print text                                             |
-| `id`                       | Always prints `mellivora`                              |
+| `id`                       | Always prints `picoos`                              |
 | `true` / `false`           | Exit status helpers (for scripts)                      |
 | `lock`                     | Screen lock with a 4-digit PIN (not encryption)         |
 | `screenshot [file]`        | Save current LCD text cells to a file                  |
@@ -198,8 +198,8 @@ Destinations are fixed by package kind: `mapp` → `/apps`, `theme` →
       "name": "hello",
       "version": "1.0.0",
       "kind": "mapp",
-      "file": "hello.mapp",
-      "url": "https://example.org/pkgs/hello-1.0.0.mapp",
+      "file": "hello.bite",
+      "url": "https://example.org/pkgs/hello-1.0.0.bite",
       "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       "size": 4096,
       "description": "Hello world module"
@@ -221,7 +221,7 @@ The index is cached at `/apps/repo.json` and re-read on every command, so
 #### Community hub
 
 `tools/hub/` builds such an index from GitHub without any server: app
-repositories tagged with the `mellivora-app` topic are discovered, their
+repositories tagged with the `picoos-app` topic are discovered, their
 release assets indexed, and the result published to Pages. Point a device at
 it with `mpkg repo https://<owner>.github.io/<repo>/index.json`.
 

@@ -17,7 +17,7 @@
 void app_hello(const char *arg) {
     (void)arg;
     sys_setcolor(0x0F);
-    sys_print("Hello, World! Welcome to Mellivora OS!\n");
+    sys_print("Hello, World! Welcome to Pico/OS!\n");
     sys_setcolor(0x0A);
     sys_print("This sample app is now running on the PicoCalc target.\n");
     sys_setcolor(0x07);

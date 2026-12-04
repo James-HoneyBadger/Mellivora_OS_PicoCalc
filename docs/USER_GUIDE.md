@@ -1,10 +1,10 @@
-# Mellivora PicoCalc User Guide
+# Pico/OS User Guide
 
-This guide explains everyday use of Mellivora PicoCalc. It is aimed at users who want to work directly from the built-in shell and apps.
+This guide explains everyday use of Pico/OS. It is aimed at users who want to work directly from RASH (Ratel Shell) and the built-in apps.
 
-## 1. What Mellivora PicoCalc Is
+## 1. What Pico/OS Is
 
-Mellivora PicoCalc is a compact shell environment for PicoCalc-class hardware using RP2040 (Pico), RP2350 (Pico 2), and RP2350 + CYW43 (Pico 2W) boards. It is designed to make the device feel like a tiny portable workstation with:
+Pico/OS is a compact shell environment for PicoCalc-class hardware using RP2040 (Pico), RP2350 (Pico 2), and RP2350 + CYW43 (Pico 2W) boards. It is designed to make the device feel like a tiny portable workstation with:
 
 - a text shell
 - mirrored LCD and serial output
@@ -155,7 +155,7 @@ Use it to inspect or patch files at the byte level. The `find` subcommand search
 
 ## 6. Personal Productivity Apps
 
-Mellivora PicoCalc includes several persistent apps backed by files on the SD card.
+Pico/OS includes several persistent apps backed by files on the SD card.
 
 ### Notes
 
@@ -508,7 +508,7 @@ wifi disconnect
 
 ### Install packages with mpkg
 
-`mpkg` installs verified `.mapp` modules, themes, and scripts from a
+`mpkg` installs verified `.bite` modules, themes, and scripts from a
 repository you trust. It needs a PEM certificate authority at `/CA.CRT` and a
 valid clock, because every transfer is certificate-verified HTTPS.
 

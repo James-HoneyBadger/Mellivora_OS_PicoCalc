@@ -10,7 +10,7 @@
 static const char *lookup(void *ctx, const char *name) {
     (void)ctx;
     if (strcmp(name, "X") == 0) return "7";
-    if (strcmp(name, "NAME") == 0) return "mellivora";
+    if (strcmp(name, "NAME") == 0) return "picoos";
     return NULL;
 }
 
@@ -23,7 +23,7 @@ static void test_expand(void) {
 
     strcpy(line, "a${NAME}b");
     shell_expand_vars(line, sizeof line, lookup, NULL, 0);
-    CHECK_STR_EQ(line, "amellivorab");
+    CHECK_STR_EQ(line, "apicoosb");
 
     strcpy(line, "$X$X");
     shell_expand_vars(line, sizeof line, lookup, NULL, 0);

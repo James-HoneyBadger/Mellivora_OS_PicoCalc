@@ -1,8 +1,8 @@
 /*
- * myapp — a Mellivora app.
+ * myapp — a Pico/OS app.
  *
  * Build for the device with `make`, run on the desktop with `make sim`.
- * The ABI reference is tools/sdk/README.md in the Mellivora repository.
+ * The ABI reference is tools/sdk/README.md in the Pico/OS repository.
  */
 
 #include "mapp.h"

@@ -79,7 +79,7 @@ void app_clock(const char *arg) {
         int ref_year = build_year_local();
 
         sys_clear();
-        sys_print("Mellivora clock\n\n");
+        sys_print("Pico/OS clock\n\n");
         char line[96];
         snprintf(line, sizeof line, "Uptime clock: %02lu:%02lu:%02lu\n",
                  (unsigned long)hh, (unsigned long)mm, (unsigned long)ss);
@@ -106,7 +106,7 @@ void app_dashboard(const char *arg) {
         const app_settings_state_t *settings = app_settings_get();
         char line[128];
         snprintf(line, sizeof line, "%s\n\n",
-                 *settings->device_name ? settings->device_name : "Mellivora dashboard");
+                 *settings->device_name ? settings->device_name : "Pico/OS dashboard");
         sys_print(line);
 
         snprintf(line, sizeof line, "Battery: %s\n", (pct >= 0) ? "available" : "unavailable");
@@ -352,7 +352,7 @@ void app_sysmon(const char *arg) {
         const app_settings_state_t *settings = app_settings_get();
         char line[128];
         snprintf(line, sizeof line, "%s - system\n\n",
-                 *settings->device_name ? settings->device_name : "Mellivora");
+                 *settings->device_name ? settings->device_name : "Pico/OS");
         sys_print(line);
 
         snprintf(line, sizeof line, "Battery: %s\n", (pct >= 0) ? "present" : "unknown");
@@ -401,7 +401,7 @@ void app_stopwatch(const char *arg) {
     uint32_t accum_ms = 0;
     int laps = 0;
     sys_clear();
-    sys_print("Mellivora stopwatch\n");
+    sys_print("Pico/OS stopwatch\n");
     sys_print("Space=start/stop  L=lap  R=reset  Q=quit\n\n");
     for (;;) {
         uint32_t now = running ? (sys_time_ms() - start_ms + accum_ms) : accum_ms;
@@ -421,7 +421,7 @@ void app_stopwatch(const char *arg) {
         } else if (ch == 'r' || ch == 'R') {
             running = false; accum_ms = 0; laps = 0;
             sys_clear();
-            sys_print("Mellivora stopwatch\n");
+            sys_print("Pico/OS stopwatch\n");
             sys_print("Space=start/stop  L=lap  R=reset  Q=quit\n\n");
         } else if (ch == 'l' || ch == 'L') {
             laps++;

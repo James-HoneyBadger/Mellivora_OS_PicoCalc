@@ -1,6 +1,8 @@
-# Pico/OS Application ABI
+# Pico/OS BITE Application ABI
 
-This document is the normative contract for native `.bite` and legacy `.mapp` applications. Both extensions currently use the same MAPP container; the extension does not determine the ABI version. It
+**BITE — Badger Instruction Transfer Executable.** Pico/OS 3.0 prefers the `.bite` suffix. Legacy `.mapp` files remain recognized; the binary magic remains `MAPP`, and the ABI, format versions and package index kind `mapp` are unchanged. A suffix change does not repair incompatible legacy binaries. Physical compatibility remains a release qualification gate.
+
+This document is the normative contract for native `.bite` applications. It
 is written directly from the verified implementation. The executable
 counterpart is [`picocalc/src/mapp.h`](../picocalc/src/mapp.h): its type
 definitions, constants, and compile-time assertions define the binary layout,
@@ -10,7 +12,7 @@ independently.
 
 ## 1. Scope and non-goals
 
-A `.mapp` file is a relocatable native application loaded from the microSD
+A `.bite` file is a relocatable native application loaded from the microSD
 card into a per-launch RAM arena. Native applications run with the same
 privileges as firmware: **the format is not a sandbox and provides no memory
 isolation**. Only run applications from sources you trust.
@@ -30,9 +32,9 @@ binary compatibility guarantees.
 
 ## 2. Terminology
 
-- **`.mapp`** — the relocatable native application container.
+- **`.bite`** — the relocatable native application container.
 - **Loader** — `picocalc/src/mapp.c`, the firmware half that reads, validates,
-  relocates, and executes a `.mapp` file.
+  relocates, and executes a `.bite` file.
 - **Image** — the code/data bytes loaded into the arena.
 - **Arena** — the per-launch `malloc`ed 16 KiB region holding image + BSS.
 - **Import table** — `mapp_api_t`, the function-pointer table passed to the
@@ -45,8 +47,8 @@ Three version numbers are deliberately distinct. Do not conflate them.
 
 | Name | Where | Meaning | Current |
 | --- | --- | --- | --- |
-| Firmware version | `VERSION` (semver), `MAPP_FW_*` build defines | The Mellivora OS release. | `2.9.1` |
-| File format version | header `version` | The `.mapp` container layout. | `2` |
+| Firmware version | `VERSION` (semver), `MAPP_FW_*` build defines | The Pico/OS release. | `2.9.1` |
+| File format version | header `version` | The `.bite` container layout. | `2` |
 | ABI version | header `abi_version`, API `version`, `MAPP_API_VERSION` | The import-table revision. | `3` |
 
 - **Firmware version** is `MAJOR.MINOR.PATCH`, compared numerically as the
@@ -350,7 +352,7 @@ write.
 
 ## 13. Security limitations
 
-`.mapp` execution is native execution. The ABI provides:
+`.bite` execution is native execution. The ABI provides:
 
 - header and relocation validation (malformed metadata cannot cause unsafe
   memory access);
@@ -403,7 +405,7 @@ declaring `abi_version = 1` in its header.
 
 ## 17. Qualification requirements
 
-`tools/sdk` builds four genuine `.mapp` applications:
+`tools/sdk` builds four genuine `.bite` applications:
 
 - **`hello`** — application identity, ABI/firmware compatibility, execution.
 - **`abi_layout_probe`** — prints `mapp_api_t` and header sizes and the

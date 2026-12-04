@@ -1,6 +1,6 @@
 #pragma once
 /*
- * ui/ui.h — Shared visual language for Mellivora OS.
+ * ui/ui.h — Shared visual language for Pico/OS.
  *
  * Commands never hard-code colours. They pick a semantic role; the active
  * theme maps that role to an RGB value. That keeps every screen consistent
