@@ -49,6 +49,7 @@ void lcd_draw_pixel(uint16_t x, uint16_t y, uint32_t color);
 void lcd_draw_char(uint16_t x, uint16_t y, char c, uint32_t fg, uint32_t bg);
 void lcd_draw_str(uint16_t x, uint16_t y, const char *s, uint32_t fg, uint32_t bg);
 void lcd_cls(uint32_t bg);
+void lcd_reserve_status(bool enabled);
 void lcd_putc(char c);
 void lcd_puts(const char *s);
 void lcd_splash_show(const char *version, const char *target, int progress_pct);

@@ -12,9 +12,13 @@
 
 #include "pico/stdlib.h"
 #include "pico/cyw43_arch.h"
+#include "hardware/watchdog.h"
+#include "hardware/uart.h"
+#include "pico/error.h"
 
 #include "lwip/tcp.h"
 #include "lwip/udp.h"
+#include "lwip/dhcp.h"
 #include "lwip/dns.h"
 #include "lwip/pbuf.h"
 #include "lwip/raw.h"
@@ -61,14 +65,26 @@ static uint64_t _ntp_sync_us  = 0;        /* time_us_64() at sync */
 static int _net_init_impl(void) {
     if (_net_inited) return 0;
     if (cyw43_arch_init_with_country(CYW43_COUNTRY_WORLDWIDE)) return -1;
+#ifdef CYW43_WL_GPIO_SMPS_PIN
+    /* Pico 2 W routes the SMPS mode pin to a CYW43 GPIO. High forces PWM mode,
+     * which keeps 3V3 ripple low enough to avoid brownouts during Wi-Fi TX. */
+    int smps_rc = cyw43_gpio_set(&cyw43_state, CYW43_WL_GPIO_SMPS_PIN, true);
+    printf("NETDIAG: smps rc=%d\n", smps_rc);
+#endif
     cyw43_arch_enable_sta_mode();
+    /* Keep the CYW43 bus awake. The driver sleeps it at the end of every poll,
+     * and the first packet TX from outside cyw43_arch_poll() (DHCP DISCOVER)
+     * then stalls in the sleep/wake transition until the watchdog resets. */
+    cyw43_sleep = 0x7fffffffu;
     _net_inited = true;
     return 0;
 }
 
 static void _net_poll_impl(void) {
     if (_net_inited) {
+#if defined(PICO_CYW43_ARCH_POLL) && PICO_CYW43_ARCH_POLL
         cyw43_arch_poll();
+#endif
         sys_check_timeouts();
     }
 }
@@ -76,29 +92,181 @@ static void _net_poll_impl(void) {
 /* ============================================================
  * WiFi connect / disconnect
  * ============================================================ */
+static int _net_get_ifinfo_impl(net_ifinfo_t *info);
+
+/* cyw43_tcpip_link_status() reports association, authentication and DHCP as
+ * distinct states, so log them by name to keep the UART trace readable. */
+static const char *_net_link_status_name(int status) {
+    switch (status) {
+    case CYW43_LINK_DOWN:    return "down";
+    case CYW43_LINK_JOIN:    return "assoc";
+    case CYW43_LINK_NOIP:    return "dhcp";
+    case CYW43_LINK_UP:      return "up";
+    case CYW43_LINK_FAIL:    return "fail";
+    case CYW43_LINK_NONET:   return "no-net";
+    case CYW43_LINK_BADAUTH: return "bad-auth";
+    default:                 return "unknown";
+    }
+}
+
+static long _net_elapsed_ms(absolute_time_t start) {
+    return (long)(absolute_time_diff_us(start, get_absolute_time()) / 1000);
+}
+
+/* Temporary bring-up marker: raw UART bytes trace which call stalls the join
+ * loop when the watchdog resets the board. */
+static void _net_poll_marked(void) {
+    uart_putc_raw(uart0, 'a');
+    cyw43_arch_poll();
+    uart_putc_raw(uart0, 'b');
+    sys_check_timeouts();
+    uart_putc_raw(uart0, 'c');
+}
+
 static bool _net_is_connected_impl(void) {
     if (!_net_inited) return false;
     return _wifi_connected &&
            (cyw43_tcpip_link_status(&cyw43_state, CYW43_ITF_STA) == CYW43_LINK_UP);
 }
 
-static int _net_wifi_connect_impl(const char *ssid, const char *password,
-                                 int timeout_ms) {
-    if (!_net_inited) { if (net_init() < 0) return -1; }
+/* The SDK's blocking connect helper polls lwIP but never services the 8 s
+ * hardware watchdog, so any join/DHCP exchange longer than 8 s resets the
+ * board. Drive one join attempt from this loop instead and tick the watchdog
+ * on every iteration. CYW43_LINK_UP is only reported once DHCP has bound an
+ * address, so a zero return means association, authentication and DHCP all
+ * succeeded. */
+static int _net_wifi_join_once(const char *ssid, const char *password,
+                               uint32_t auth, absolute_time_t deadline,
+                               struct netif *nif, bool *dhcp_started,
+                               int *final_status) {
+    absolute_time_t start = get_absolute_time();
+    absolute_time_t retry_at = start;
+    int status = 100;  /* not a real CYW43 status, forces the first log line */
+    bool dhcp_armed = false;
+    absolute_time_t dhcp_due = start;
 
-    int rc = cyw43_arch_wifi_connect_timeout_ms(ssid, password,
-                CYW43_AUTH_WPA2_AES_PSK, (uint32_t)timeout_ms);
+    /* lwIP calls dhcp_network_changed() from netif_set_link_up(), which runs
+     * inside cyw43_arch_poll(). That transmits a DISCOVER while the driver is
+     * iterating its packet loop, re-entering the SPI transfer and stalling the
+     * bus until the watchdog fires. Keep DHCP off until we are back in our own
+     * loop, then start it outside the poll. */
+    if (nif) dhcp_stop(nif);
+    if (dhcp_started) *dhcp_started = false;
+
+    int rc = cyw43_arch_wifi_connect_async(ssid, password, auth);
+    printf("NETDIAG: +%ldms join auth=0x%08lx rc=%d\n", _net_elapsed_ms(start),
+           (unsigned long)auth, rc);
+    if (!rc) {
+        for (;;) {
+            uart_putc_raw(uart0, 'W');
+            watchdog_update();
+            _net_poll_marked();
+            uart_putc_raw(uart0, 'S');
+
+            int now = cyw43_tcpip_link_status(&cyw43_state, CYW43_ITF_STA);
+            uart_putc_raw(uart0, 'T');
+            if (now == CYW43_LINK_NONET && time_reached(retry_at)) {
+                /* AP not heard yet: re-issue the join, but only every 2 s so
+                 * the driver is not restarted on every poll. */
+                rc = cyw43_arch_wifi_connect_async(ssid, password, auth);
+                printf("NETDIAG: +%ldms retry rc=%d\n", _net_elapsed_ms(start), rc);
+                if (rc) break;
+                retry_at = make_timeout_time_ms(2000);
+                now = CYW43_LINK_JOIN;
+            }
+
+            if (now != status) {
+                printf("NETDIAG: +%ldms %s(%d)\n", _net_elapsed_ms(start),
+                       _net_link_status_name(now), now);
+                status = now;
+            }
+
+            if (now == CYW43_LINK_UP) { rc = 0; break; }
+            if (now == CYW43_LINK_NOIP && nif && dhcp_started && !*dhcp_started) {
+                /* Give the chip a moment to finish the link-up bookkeeping
+                 * before the first DISCOVER transmit. */
+                if (!dhcp_armed) {
+                    dhcp_armed = true;
+                    dhcp_due = make_timeout_time_ms(1000);
+                    printf("NETDIAG: +%ldms link up, DHCP scheduled\n",
+                           _net_elapsed_ms(start));
+                } else if (time_reached(dhcp_due)) {
+                    printf("NETDIAG: +%ldms starting DHCP outside poll\n",
+                           _net_elapsed_ms(start));
+                    int dhcp_rc = dhcp_start(nif);
+                    *dhcp_started = true;
+                    printf("NETDIAG: dhcp_start rc=%d\n", dhcp_rc);
+                }
+            }
+            if (now == CYW43_LINK_BADAUTH) { rc = PICO_ERROR_BADAUTH; break; }
+            if (now == CYW43_LINK_FAIL) { rc = PICO_ERROR_CONNECT_FAILED; break; }
+            if (time_reached(deadline)) { rc = PICO_ERROR_TIMEOUT; break; }
+            sleep_ms(20);
+        }
+    }
+
+    printf("NETDIAG: +%ldms result rc=%d status=%s(%d)\n", _net_elapsed_ms(start),
+           rc, _net_link_status_name(status), status);
+    if (final_status) *final_status = status;
+    return rc;
+}
+
+static int _net_wifi_connect_impl(const char *ssid, const char *password, int timeout_ms) {
+    if (!ssid || !*ssid) return PICO_ERROR_INVALID_ARG;
+    if (!_net_inited && _net_init_impl() < 0) return PICO_ERROR_CONNECT_FAILED;
+    _wifi_connected = false;
+
+    bool has_password = password && *password;
+
+    /* Default is PM2, which can sleep through the EAPOL exchange. */
+    int pm_rc = cyw43_wifi_pm(&cyw43_state, CYW43_NONE_PM);
+    printf("NETDIAG: ssid=%s pw=%s pm_rc=%d timeout=%dms\n",
+           ssid, has_password ? "set" : "none", pm_rc, timeout_ms);
+
+    absolute_time_t start = get_absolute_time();
+    absolute_time_t deadline = make_timeout_time_ms((uint32_t)timeout_ms);
+    int status = 100;
+    int rc;
+    struct netif *nif = netif_default;
+    bool dhcp_started = false;
+
+    if (!has_password) {
+        rc = _net_wifi_join_once(ssid, NULL, CYW43_AUTH_OPEN, deadline,
+                                 nif, &dhcp_started, &status);
+    } else {
+        rc = _net_wifi_join_once(ssid, password, CYW43_AUTH_WPA2_AES_PSK,
+                                 deadline, nif, &dhcp_started, &status);
+        if (rc == PICO_ERROR_BADAUTH && !time_reached(deadline)) {
+            /* The scan only reports "RSN present", so a WPA3-only AP looks
+             * like WPA2. The transition bitmask keeps both modes available. */
+            printf("NETDIAG: bad auth on WPA2, retrying WPA2/WPA3\n");
+            cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
+            rc = _net_wifi_join_once(ssid, password,
+                                     CYW43_AUTH_WPA3_WPA2_AES_PSK, deadline,
+                                     nif, &dhcp_started, &status);
+        }
+    }
+
+    printf("NETDIAG: +%ldms done rc=%d status=%s(%d)\n", _net_elapsed_ms(start),
+           rc, _net_link_status_name(status), status);
+
     if (rc == 0) {
         _wifi_connected = true;
+        net_ifinfo_t info;
+        if (_net_get_ifinfo_impl(&info) == 0) {
+            char ip[16], mask[16], gw[16], dns[16];
+            net_ip_to_str(info.ip, ip, sizeof ip);
+            net_ip_to_str(info.netmask, mask, sizeof mask);
+            net_ip_to_str(info.gateway, gw, sizeof gw);
+            net_ip_to_str(info.dns, dns, sizeof dns);
+            printf("NETDIAG: ip=%s mask=%s gw=%s dns=%s\n", ip, mask, gw, dns);
+        }
         return 0;
     }
-    /* Retry with open auth if WPA2 failed */
-    if (password == NULL || password[0] == '\0') {
-        rc = cyw43_arch_wifi_connect_timeout_ms(ssid, NULL,
-                    CYW43_AUTH_OPEN, (uint32_t)timeout_ms);
-        if (rc == 0) { _wifi_connected = true; return 0; }
-    }
-    return -1;
+
+    if (nif) dhcp_stop(nif);
+    cyw43_wifi_leave(&cyw43_state, CYW43_ITF_STA);
+    return rc;
 }
 
 static void _net_wifi_disconnect_impl(void) {
@@ -146,6 +314,7 @@ static int _net_wifi_scan_impl(net_scan_cb_t cb, void *ctx) {
     absolute_time_t deadline = make_timeout_time_ms(10000);
     while (cyw43_wifi_scan_active(&cyw43_state)) {
         if (absolute_time_diff_us(get_absolute_time(), deadline) < 0) break;
+        watchdog_update();
         net_poll();
         sleep_ms(50);
     }
@@ -210,6 +379,7 @@ static int _net_dns_resolve_impl(const char *hostname, uint32_t *ip_out,
     absolute_time_t deadline = make_timeout_time_ms(timeout_ms);
     while (!dc.done) {
         if (absolute_time_diff_us(get_absolute_time(), deadline) < 0) return -2;
+        watchdog_update();
         net_poll();
         sleep_ms(10);
     }
@@ -289,7 +459,8 @@ static int _net_ping_impl(uint32_t ip, int count, int timeout_ms) {
         absolute_time_t deadline = make_timeout_time_ms(timeout_ms);
         while (!_ping_reply) {
             if (absolute_time_diff_us(get_absolute_time(), deadline) < 0) break;
-            net_poll();
+            watchdog_update();
+        net_poll();
             sleep_ms(5);
         }
 
@@ -299,7 +470,13 @@ static int _net_ping_impl(uint32_t ip, int count, int timeout_ms) {
             ok_count++;
         }
 
-        if (i < count - 1) sleep_ms(500);
+        if (i < count - 1) {
+            for (int j = 0; j < 50; j++) {
+                watchdog_update();
+                net_poll();
+                sleep_ms(10);
+            }
+        }
     }
 
     raw_remove(pcb);
@@ -362,6 +539,7 @@ static int _net_ntp_sync_impl(const char *server, int timeout_ms) {
     absolute_time_t deadline = make_timeout_time_ms(timeout_ms);
     while (!_ntp_done) {
         if (absolute_time_diff_us(get_absolute_time(), deadline) < 0) break;
+        watchdog_update();
         net_poll();
         sleep_ms(10);
     }
@@ -530,6 +708,7 @@ static net_tcp_t *_net_tcp_connect_impl(uint32_t ip, uint16_t port,
             c->pcb = NULL;
             return NULL;
         }
+        watchdog_update();
         net_poll();
         sleep_ms(10);
     }
@@ -561,13 +740,15 @@ static int _net_tcp_recv_status(net_tcp_t *conn, void *buf, size_t cap,
         /* A close may still have data queued in lwIP; poll once more before
            reporting end of stream. */
         if (conn->closed) {
-            net_poll();
+            watchdog_update();
+        net_poll();
             n = _tcp_drain(conn, buf, cap);
             if (n > 0) return n;
             return 0;
         }
         if (conn->error) return -1;
         if (absolute_time_diff_us(get_absolute_time(), deadline) < 0) return -2;
+        watchdog_update();
         net_poll();
         sleep_ms(1);
     }
@@ -724,6 +905,7 @@ static int _net_https_fetch_impl(const char *host, uint16_t port, const char *pa
         if (rc != MBEDTLS_ERR_SSL_WANT_READ &&
             rc != MBEDTLS_ERR_SSL_WANT_WRITE) goto cleanup;
         if (absolute_time_diff_us(get_absolute_time(), deadline) < 0) goto cleanup;
+        watchdog_update();
         net_poll();
     }
     if (mbedtls_ssl_get_verify_result(&ssl) != 0) goto cleanup;
@@ -743,7 +925,8 @@ static int _net_https_fetch_impl(const char *host, uint16_t port, const char *pa
                  n == MBEDTLS_ERR_SSL_WANT_WRITE) {
             if (absolute_time_diff_us(get_absolute_time(), deadline) < 0)
                 goto cleanup;
-            net_poll();
+            watchdog_update();
+        net_poll();
         } else goto cleanup;
     }
 
@@ -788,7 +971,8 @@ static int _net_https_fetch_impl(const char *host, uint16_t port, const char *pa
         if (n == MBEDTLS_ERR_SSL_WANT_READ || n == MBEDTLS_ERR_SSL_WANT_WRITE) {
             if (absolute_time_diff_us(get_absolute_time(), deadline) < 0)
                 goto cleanup;
-            net_poll();
+            watchdog_update();
+        net_poll();
             continue;
         }
         goto cleanup;

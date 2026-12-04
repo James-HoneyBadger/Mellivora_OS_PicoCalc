@@ -11,8 +11,12 @@
 #include "syscall.h"
 #include "lcd.h"
 #include "kbd.h"
+#include "credential_vault.h"
+#include "mbedtls/platform_util.h"
+#include "hardware/watchdog.h"
 
 #include "pico/stdlib.h"
+#include "pico/error.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,7 +24,7 @@
 
 /* Saved WiFi credentials for reconnect */
 static char _wifi_ssid[33]  = "";
-static char _wifi_pass[65]  = "";
+
 
 /* Multi-AP saved-network store. Each entry is "SSID\tPASS\n".
  * Persisted to /WIFI.CFG. Boot-time auto-connect tries each in order. */
@@ -37,45 +41,56 @@ static _wifi_ap_t _wifi_aps[WIFI_AP_MAX];
 /* Forward — defined in fat.h */
 #include "fat.h"
 
-static void _wifi_ap_save(void) {
-    char buf[(33 + 65 + 4) * WIFI_AP_MAX + 4];
-    int pos = 0;
-    for (int i = 0; i < WIFI_AP_MAX; i++) {
-        if (!_wifi_aps[i].used) continue;
-        int n = snprintf(buf + pos, sizeof buf - pos, "%s\t%s\n",
-                         _wifi_aps[i].ssid, _wifi_aps[i].pass);
-        if (n < 0 || n >= (int)(sizeof buf - pos)) break;
-        pos += n;
-    }
-    fat_create(WIFI_CFG_FILE, (const uint8_t *)buf, (uint32_t)pos);
+static bool _wifi_ap_save(void) {
+    return credential_vault_save(_wifi_aps, sizeof _wifi_aps);
 }
 
 static void _wifi_ap_load(void) {
+    int rc = credential_vault_load(_wifi_aps, sizeof _wifi_aps);
+    if (rc < 0) { sys_print("WiFi vault unavailable or invalid.\n"); return; }
+    if (rc == 0) {
+        for (int i=0;i<WIFI_AP_MAX;i++) {
+            _wifi_aps[i].ssid[32]=0; _wifi_aps[i].pass[64]=0;
+        }
+        fat_file_t old;
+        if (fat_open(WIFI_CFG_FILE,&old)==FAT_OK && fat_unlink(WIFI_CFG_FILE)!=FAT_OK)
+            sys_print("Warning: legacy WiFi file could not be removed.\n");
+        return;
+    }
     fat_file_t f;
     if (fat_open(WIFI_CFG_FILE, &f) != FAT_OK) return;
-    char buf[(33 + 65 + 4) * WIFI_AP_MAX + 4];
+    char buf[(33 + 65 + 4) * WIFI_AP_MAX + 4] = {0};
+    if(f.size >= sizeof buf) { sys_print("Invalid legacy WiFi file.\n"); return; }
     int32_t got = fat_read(&f, buf, sizeof buf - 1);
-    if (got <= 0) return;
-    buf[got] = '\0';
+    if (got <= 0 || (uint32_t)got != f.size) goto cleanup;
     int idx = 0;
     char *line = buf;
     while (line && *line && idx < WIFI_AP_MAX) {
         char *nl = strchr(line, '\n');
-        if (nl) *nl = '\0';
+        if (nl) *nl = 0;
         char *tab = strchr(line, '\t');
         if (tab) {
-            *tab = '\0';
+            *tab = 0;
             snprintf(_wifi_aps[idx].ssid, sizeof _wifi_aps[idx].ssid, "%.32s", line);
-            snprintf(_wifi_aps[idx].pass, sizeof _wifi_aps[idx].pass, "%.64s", tab + 1);
-            _wifi_aps[idx].used = true;
-            idx++;
+            snprintf(_wifi_aps[idx].pass, sizeof _wifi_aps[idx].pass, "%.64s", tab+1);
+            _wifi_aps[idx++].used = true;
         }
-        line = nl ? nl + 1 : NULL;
+        line = nl ? nl+1 : NULL;
     }
+    if (idx && _wifi_ap_save()) {
+        if (fat_unlink(WIFI_CFG_FILE)==FAT_OK)
+            sys_print("WiFi credentials migrated to onboard vault.\n");
+        else sys_print("Warning: legacy WiFi file could not be removed.\n");
+    } else {
+        mbedtls_platform_zeroize(_wifi_aps,sizeof _wifi_aps);
+        sys_print("WiFi vault migration failed; legacy file retained.\n");
+    }
+cleanup:
+    mbedtls_platform_zeroize(buf,sizeof buf);
 }
 
-static void _wifi_ap_remember(const char *ssid, const char *pass) {
-    if (!ssid || !*ssid) return;
+static bool _wifi_ap_remember(const char *ssid, const char *pass) {
+    if (!ssid || !*ssid) return false;
     /* If already present, move to front (LRU). */
     int found = -1;
     for (int i = 0; i < WIFI_AP_MAX; i++) {
@@ -100,25 +115,44 @@ static void _wifi_ap_remember(const char *ssid, const char *pass) {
     } else {
         _wifi_aps[0] = entry;
     }
-    _wifi_ap_save();
+    mbedtls_platform_zeroize(&entry,sizeof entry);
+    return _wifi_ap_save();
 }
 
 /* Public: try to connect to any saved AP (returns 0 on success). */
 int net_app_wifi_autoconnect(void) {
     static bool loaded = false;
     if (!loaded) { _wifi_ap_load(); loaded = true; }
-    if (net_init() < 0) return -1;
-    for (int i = 0; i < WIFI_AP_MAX; i++) {
-        if (!_wifi_aps[i].used) continue;
-        if (net_wifi_connect(_wifi_aps[i].ssid,
-                             _wifi_aps[i].pass[0] ? _wifi_aps[i].pass : NULL,
-                             10000) == 0) {
-            strncpy(_wifi_ssid, _wifi_aps[i].ssid, sizeof _wifi_ssid - 1);
-            _wifi_ssid[sizeof _wifi_ssid - 1] = '\0';
-            strncpy(_wifi_pass, _wifi_aps[i].pass, sizeof _wifi_pass - 1);
-            _wifi_pass[sizeof _wifi_pass - 1] = '\0';
-            return 0;
+    bool any = false;
+    for (int i=0;i<WIFI_AP_MAX;i++) if (_wifi_aps[i].used) any=true;
+    if (!any) return -1;
+    if (net_is_connected()) return 0;
+    if (net_init() < 0) { sys_print("WiFi: initialization failed.\n"); return -1; }
+    bool rejected[WIFI_AP_MAX]={0};
+    for (int attempt=0;attempt<3;attempt++) {
+        bool tried=false;
+        for (int i=0;i<WIFI_AP_MAX;i++) {
+            if (!_wifi_aps[i].used || rejected[i]) continue;
+            tried=true;
+            char msg[96];
+            snprintf(msg,sizeof msg,"WiFi: %.32s (attempt %d/3)\n",_wifi_aps[i].ssid,attempt+1);
+            sys_print(msg);
+            watchdog_update();
+            int rc=net_wifi_connect(_wifi_aps[i].ssid,
+                                    _wifi_aps[i].pass[0] ? _wifi_aps[i].pass : NULL,30000);
+            if (rc==0 && net_is_connected()) {
+                snprintf(_wifi_ssid,sizeof _wifi_ssid,"%.32s",_wifi_aps[i].ssid);
+                return 0;
+            }
+            if (rc==PICO_ERROR_BADAUTH) rejected[i]=true;
+            snprintf(msg,sizeof msg,"WiFi: %s (rc=%d)\n",
+                     rc==PICO_ERROR_BADAUTH?"authentication rejected":
+                     rc==PICO_ERROR_TIMEOUT?"association/DHCP timed out":"connection failed",rc);
+            sys_print(msg);
+            net_wifi_disconnect();
+            for(int j=0;j<40;j++){watchdog_update();net_poll();sleep_ms(50);}
         }
+        if(!tried) break;
     }
     return -1;
 }
@@ -131,7 +165,11 @@ static int _net_readline(const char *prompt, char *buf, int cap, bool hide) {
     int idx = 0;
     while (idx < cap - 1) {
         watchdog_update();
-        int ch = kbd_getc();
+        /* Accept the USB console as well as the keypad so credentials can be
+         * pasted from a terminal when the keypad layout is in doubt. Edits are
+         * still echoed as '*' with hide=true. */
+        int ch = getchar_timeout_us(0);
+        if (ch < 0) ch = kbd_getc();
         if (ch < 0) { sleep_ms(5); continue; }
         if (ch == '\r' || ch == '\n') break;
         if (ch == 8 || ch == 127) {
@@ -176,8 +214,8 @@ void net_app_wifi(const char *arg) {
         } else {
             sys_print("WiFi: not connected\n");
         }
-        sys_print("Usage: wifi connect|disconnect|scan|status|saved|forget\n");
-        sys_print("  Credentials auto-saved to /WIFI.CFG on successful connect.\n");
+        sys_print("Usage: wifi connect|reconnect|once|disconnect|scan|status|saved|forget|vault-reset\n");
+        sys_print("  Credentials saved in onboard encrypted vault.\n");
         return;
     }
 
@@ -185,6 +223,18 @@ void net_app_wifi(const char *arg) {
         sys_print("Scanning WiFi networks...\n");
         if (net_init() < 0) { sys_print("WiFi init failed\n"); return; }
         net_wifi_scan(_scan_print_cb, NULL);
+        return;
+    }
+
+    if (!strcmp(arg,"reconnect")) {
+        if (net_app_wifi_autoconnect()==0) {
+            net_ifinfo_t info;
+            char ip[16];
+            if(net_get_ifinfo(&info)==0) {
+                net_ip_to_str(info.ip,ip,sizeof ip);
+                sys_print("WiFi connected. IP: ");sys_print(ip);sys_putchar(10);
+            } else sys_print("WiFi connected.\n");
+        } else sys_print("WiFi: no saved network reachable.\n");
         return;
     }
 
@@ -204,11 +254,11 @@ void net_app_wifi(const char *arg) {
         bool found = false;
         for (int i = 0; i < WIFI_AP_MAX; i++) {
             if (_wifi_aps[i].used && strcmp(_wifi_aps[i].ssid, rest) == 0) {
-                _wifi_aps[i].used = false;
+                mbedtls_platform_zeroize(&_wifi_aps[i],sizeof _wifi_aps[i]);
                 found = true;
             }
         }
-        if (found) { _wifi_ap_save(); sys_print("Forgotten.\n"); }
+        if (found) { sys_print(_wifi_ap_save() ? "Forgotten.\n" : "Vault write failed; forget not persisted.\n"); }
         else sys_print("wifi: SSID not in saved list\n");
         return;
     }
@@ -252,63 +302,61 @@ void net_app_wifi(const char *arg) {
         return;
     }
 
-    if (!strncmp(arg, "connect", 7)) {
-        const char *rest = arg + 7;
-        while (*rest == ' ') rest++;
-
+    if (!strcmp(arg,"vault-reset")) {
+        char confirm[12]={0};
+        if (_net_readline("Type ERASE to destroy saved WiFi credentials: ",confirm,sizeof confirm,false)<0 || strcmp(confirm,"ERASE")) return;
+        if (credential_vault_reset()) {
+            mbedtls_platform_zeroize(_wifi_aps,sizeof _wifi_aps);
+            (void)fat_unlink(WIFI_CFG_FILE);
+            sys_print("Onboard WiFi vault erased.\n");
+        } else sys_print("Vault erase failed.\n");
+        return;
+    }
+    if (!strcmp(arg,"connect") || !strcmp(arg,"once")) {
+        bool remember = !strcmp(arg,"connect");
         char ssid[33] = "", pass[65] = "";
-        if (*rest) {
-            /* wifi connect SSID [PASSWORD] */
-            const char *sp = strchr(rest, ' ');
-            if (sp) {
-                size_t slen = (size_t)(sp - rest);
-                if (slen > 32) slen = 32;
-                memcpy(ssid, rest, slen);
-                ssid[slen] = '\0';
-                sp++;
-                while (*sp == ' ') sp++;
-                strncpy(pass, sp, 64);
-                pass[64] = '\0';
-            } else {
-                strncpy(ssid, rest, 32);
-                ssid[32] = '\0';
-            }
-        }
-
-        if (!ssid[0]) {
-            if (_net_readline("SSID: ", ssid, 33, false) < 0) return;
-        }
-        if (!pass[0]) {
-            _net_readline("Password: ", pass, 65, true);
+        if (_net_readline("SSID: ",ssid,sizeof ssid,false)<0 ||
+            _net_readline("Password: ",pass,sizeof pass,true)<0) {
+            mbedtls_platform_zeroize(pass,sizeof pass); return;
         }
 
         sys_print("Connecting to ");
         sys_print(ssid);
         sys_print("...\n");
 
-        if (net_init() < 0) { sys_print("WiFi init failed\n"); return; }
-        if (net_wifi_connect(ssid, pass[0] ? pass : NULL, 15000) == 0) {
+        if (net_init() < 0) { sys_print("WiFi init failed\n"); mbedtls_platform_zeroize(pass,sizeof pass); return; }
+        int rc = net_wifi_connect(ssid, pass[0] ? pass : NULL, 30000);
+        if (rc == 0) {
             strncpy(_wifi_ssid, ssid, sizeof _wifi_ssid - 1);
             _wifi_ssid[sizeof _wifi_ssid - 1] = '\0';
-            strncpy(_wifi_pass, pass, sizeof _wifi_pass - 1);
-            _wifi_pass[sizeof _wifi_pass - 1] = '\0';
-            _wifi_ap_remember(ssid, pass);
+            bool saved = remember && _wifi_ap_remember(ssid, pass);
             net_ifinfo_t info;
             net_get_ifinfo(&info);
-            char ip[16];
+            char ip[16], gw[16];
             net_ip_to_str(info.ip, ip, sizeof ip);
+            net_ip_to_str(info.gateway, gw, sizeof gw);
             sys_print("Connected! IP: ");
             sys_print(ip);
+            sys_print("  Gateway: ");
+            sys_print(gw);
             sys_putchar('\n');
-            sys_print("Credentials saved to /WIFI.CFG\n");
+            sys_print(!remember ? "Credentials not saved.\n" : saved ? "Credentials saved to onboard vault.\n" : "Vault write failed; credentials not persisted.\n");
         } else {
-            sys_print("Connection failed\n");
+            const char *why = "generic";
+            if (rc == PICO_ERROR_BADAUTH)          why = "bad auth";
+            else if (rc == PICO_ERROR_CONNECT_FAILED) why = "connect failed";
+            else if (rc == PICO_ERROR_TIMEOUT)     why = "timeout";
+            char detail[80];
+            snprintf(detail, sizeof detail, "Connection failed: %s (SDK rc=%d)\n",
+                     why, rc);
+            sys_print(detail);
         }
+        mbedtls_platform_zeroize(pass,sizeof pass);
         return;
     }
 
     sys_print("wifi: unknown subcommand\n");
-    sys_print("Usage: wifi connect|disconnect|scan|status|saved|forget\n");
+    sys_print("Usage: wifi connect|reconnect|once|disconnect|scan|status|saved|forget|vault-reset\n");
 }
 
 /* ============================================================
@@ -778,7 +826,7 @@ void net_app_irc(const char *arg) {
 
         /* Check for keyboard input */
         int ch = kbd_getc();
-        if (ch < 0) { net_poll(); continue; }
+        if (ch < 0) { watchdog_update(); net_poll(); continue; }
 
         if (ch == '\r' || ch == '\n') {
             sys_putchar('\n');
@@ -914,7 +962,7 @@ void net_app_telnet(const char *arg) {
 
         /* Send keyboard input */
         int ch = kbd_getc();
-        if (ch < 0) { net_poll(); continue; }
+        if (ch < 0) { watchdog_update(); net_poll(); continue; }
         if (ch == 0x03) break; /* Ctrl+C */
         char c = (char)ch;
         if (ch == '\r') {

@@ -30,6 +30,7 @@
 #define LWIP_NETIF_STATUS_CALLBACK  1
 
 /* Memory tuning for RP2350 (520KB RAM, ~150KB free) */
+#define MEM_ALIGNMENT               4
 #define MEM_SIZE                    (16 * 1024)
 #define MEMP_NUM_TCP_PCB            4
 #define MEMP_NUM_UDP_PCB            4

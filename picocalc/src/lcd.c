@@ -10,6 +10,7 @@
 #include "lcd.h"
 #include "picocalc_hw.h"
 #include "core1.h"
+#include "ui/ui.h"
 
 #include "pico/stdlib.h"
 #include "pico/mutex.h"
@@ -45,6 +46,7 @@ typedef enum {
     LCD_OP_DRAW_CHAR,
     LCD_OP_DRAW_STR,
     LCD_OP_CLEAR,
+    LCD_OP_RESERVE_STATUS,
     LCD_OP_CURSOR_ENABLED,
     LCD_OP_CURSOR_IS_BLOCK,
     LCD_OP_CURSOR_ENABLE,
@@ -98,6 +100,7 @@ static void _lcd_execute_request(void *context) {
             lcd_draw_str(request->x, request->y, request->text, request->fg, request->bg);
             break;
         case LCD_OP_CLEAR: lcd_cls(request->bg); break;
+        case LCD_OP_RESERVE_STATUS: lcd_reserve_status(request->enable); break;
         case LCD_OP_CURSOR_ENABLED: request->result_bool = lcd_cursor_enabled(); break;
         case LCD_OP_CURSOR_IS_BLOCK: request->result_bool = lcd_cursor_is_block(); break;
         case LCD_OP_CURSOR_ENABLE: lcd_cursor_enable(request->enable, request->block); break;
@@ -705,6 +708,8 @@ static uint32_t _fg = LCD_GREEN;
 static uint32_t _bg = LCD_BLACK;
 static int _cur_col = 0;
 static int _cur_row = 0;
+static bool _reserve_status = false;
+static int _terminal_rows(void) { return LCD_ROWS - (_reserve_status && !ui_fullscreen() ? 1 : 0); }
 static char     _text_buf[LCD_ROWS][LCD_COLS];
 static uint32_t _color_buf[LCD_ROWS][LCD_COLS]; /* per-character foreground color */
 
@@ -730,14 +735,15 @@ static void _clear_text_buf(void) {
 
 /* Scroll entire screen up by one text row */
 static void _scroll_up(void) {
-    memmove(_text_buf[0],  _text_buf[1],  (LCD_ROWS - 1) * LCD_COLS * sizeof(char));
-    memmove(_color_buf[0], _color_buf[1], (LCD_ROWS - 1) * LCD_COLS * sizeof(uint32_t));
+    const int rows = _terminal_rows();
+    memmove(_text_buf[0],  _text_buf[1],  (rows - 1) * LCD_COLS * sizeof(char));
+    memmove(_color_buf[0], _color_buf[1], (rows - 1) * LCD_COLS * sizeof(uint32_t));
     for (int c = 0; c < LCD_COLS; c++) {
-        _text_buf[LCD_ROWS - 1][c]  = ' ';
-        _color_buf[LCD_ROWS - 1][c] = _fg;
+        _text_buf[rows - 1][c]  = ' ';
+        _color_buf[rows - 1][c] = _fg;
     }
     _cur_col = 0;
-    _cur_row = LCD_ROWS - 1;
+    _cur_row = rows - 1;
 
     /* Rebuild the entire screen using per-character stored colors */
     uint8_t br  = (uint8_t)((_bg >> 16) & 0xFC);
@@ -745,9 +751,9 @@ static void _scroll_up(void) {
     uint8_t bb  = (uint8_t)(_bg & 0xFC);
 
     /* Write one row at a time but keep the same SPI window open */
-    _set_window(0, 0, LCD_WIDTH - 1, (uint16_t)(LCD_ROWS * LCD_CHAR_H - 1));
+    _set_window(0, 0, LCD_WIDTH - 1, (uint16_t)(rows * LCD_CHAR_H - 1));
     static uint8_t rowbuf[LCD_WIDTH * LCD_CHAR_H * 3];
-    for (int row = 0; row < LCD_ROWS; row++) {
+    for (int row = 0; row < rows; row++) {
         size_t idx = 0;
         for (int glyph_row = 0; glyph_row < LCD_CHAR_H; glyph_row++) {
             for (int col = 0; col < LCD_COLS; col++) {
@@ -778,7 +784,8 @@ void lcd_cls(uint32_t bg) {
     _lcd_lock();
     _bg = bg;
     _clear_text_buf();
-    lcd_fill(bg);
+    if (_terminal_rows() == LCD_ROWS) lcd_fill(bg);
+    else lcd_fill_rect(0, 0, LCD_WIDTH, _terminal_rows() * LCD_CHAR_H, bg);
     _cur_col = 0;
     _cur_row = 0;
     _cursor_last_col = -1;
@@ -789,7 +796,7 @@ void lcd_cls(uint32_t bg) {
 
 /* Draw or erase the blinking cursor at (_cur_col, _cur_row). */
 static void _lcd_cursor_render(bool visible) {
-    if (_cur_row < 0 || _cur_row >= LCD_ROWS || _cur_col < 0 || _cur_col >= LCD_COLS) return;
+    if (_cur_row < 0 || _cur_row >= _terminal_rows() || _cur_col < 0 || _cur_col >= LCD_COLS) return;
     char ch = _text_buf[_cur_row][_cur_col];
     if ((uint8_t)ch < 0x20 || (uint8_t)ch > 0x7E) ch = ' ';
     uint32_t cfg = _color_buf[_cur_row][_cur_col];
@@ -862,10 +869,11 @@ void lcd_putc(char c) {
     LCD_ROUTE_VOID(LCD_OP_PUTC, .ch = c);
     _lcd_lock();
     if (_cursor_enabled) _lcd_cursor_render(false);
+    if (_cur_row >= _terminal_rows()) _cur_row = _terminal_rows() - 1;
     if (c == '\n') {
         _cur_col = 0;
         _cur_row++;
-        if (_cur_row >= LCD_ROWS) _scroll_up();
+        if (_cur_row >= _terminal_rows()) _scroll_up();
         _lcd_unlock();
         return;
     }
@@ -894,7 +902,7 @@ void lcd_putc(char c) {
     if (_cur_col >= LCD_COLS) {
         _cur_col = 0;
         _cur_row++;
-        if (_cur_row >= LCD_ROWS) _scroll_up();
+        if (_cur_row >= _terminal_rows()) _scroll_up();
     }
     if (_cursor_enabled) _lcd_cursor_render(true);
     _lcd_unlock();
@@ -1090,12 +1098,22 @@ uint32_t lcd_get_bg(void) {
     return _bg;
 }
 
+void lcd_reserve_status(bool enabled) {
+    LCD_ROUTE_VOID(LCD_OP_RESERVE_STATUS, .enable = enabled);
+    _lcd_lock();
+    if (_cursor_enabled) _lcd_cursor_erase_last();
+    _reserve_status = enabled;
+    if (_cur_row >= _terminal_rows()) _cur_row = _terminal_rows() - 1;
+    if (_cursor_enabled) _lcd_cursor_render(true);
+    _lcd_unlock();
+}
+
 void lcd_set_cursor(int col, int row) {
     LCD_ROUTE_VOID(LCD_OP_SET_CURSOR, .i = col, .j = row);
     _lcd_lock();
     if (_cursor_enabled) _lcd_cursor_render(false);
     if (col >= 0 && col < LCD_COLS) _cur_col = col;
-    if (row >= 0 && row < LCD_ROWS) _cur_row = row;
+    if (row >= 0 && row < _terminal_rows()) _cur_row = row;
     if (_cursor_enabled) _lcd_cursor_render(true);
     _lcd_unlock();
 }

@@ -28,6 +28,9 @@
 #include "hardware/clocks.h"
 #include "hardware/watchdog.h"
 #include "hardware/uart.h"
+#if PICO_RP2350
+#include "hardware/structs/powman.h"
+#endif
 #include "mapp.h"
 
 #include "picocalc_hw.h"
@@ -98,9 +101,9 @@ static void rm_recurse(const char *path);
 
 #define BANNER \
     "\n" \
-    "  Mellivora OS v" MELLIVORA_VERSION "\n" \
+    "  Pico/OS v" MELLIVORA_VERSION "\n" \
     "  ====================================\n" \
-    "  PicoCalc bare-metal UNIX shell\n" \
+    "  RASH - Ratel Shell\n" \
     "  Built: " __DATE__ "\n" \
     "  Type 'help' to list commands.\n" \
     "\n"
@@ -296,10 +299,7 @@ static void render_prompt(char *buf, size_t cap) {
 }
 
 static void out_prompt(void) {
-#if !defined(PICO_RP2350A) && !defined(PICO_RP2350)
-    /* On Pico 1 (no core1), refresh status bar at each prompt */
-    _draw_status_bar();
-#endif
+    if (!core1_is_running()) _draw_status_bar();
     char prompt[96];
     render_prompt(prompt, sizeof prompt);
 
@@ -876,7 +876,7 @@ static void cmd_help(const char *arg) {
 
     /* ---- Top-level overview ---- */
     if (!*topic) {
-        out_role(UI_ACCENT, "Mellivora OS " MELLIVORA_VERSION);
+        out_role(UI_ACCENT, "Pico/OS " MELLIVORA_VERSION);
         out_str("  command overview\n");
         out_role(UI_MUTED, "Use  man TOPIC  for details on any command.\n\n");
         out_role(UI_MUTED, "Search commands with: help -k KEYWORD\n\n");
@@ -997,7 +997,7 @@ static void cmd_help(const char *arg) {
     if (!strcmp(topic, "net") || !strcmp(topic, "network") || !strcmp(topic, "wifi")) {
         out_str("Network commands (Pico 2W only):\n");
         out_str("  wifi scan                Scan for networks\n");
-        out_str("  wifi connect SSID PASS   Connect to network\n");
+        out_str("  wifi connect             Connect (hidden password prompt)\n  wifi reconnect           Retry saved networks\n");
         out_str("  wifi status              Connection status\n");
         out_str("  ping HOST                ICMP echo\n");
         out_str("  ifconfig                 IP/gateway/DNS info\n");
@@ -1054,11 +1054,11 @@ static void cmd_help(const char *arg) {
 static void cmd_uname(const char *arg) {
     bool all = (arg && (*arg == 'a' || strstr(arg, "-a")));
 #ifdef PICO_CYW43_SUPPORTED
-    out_str("Mellivora OS v" MELLIVORA_VERSION " - PicoCalc target (RP2350 + CYW43 WiFi)\n");
+    out_str("Pico/OS v" MELLIVORA_VERSION " - PicoCalc target (RP2350 + CYW43 WiFi)\n");
 #elif defined(PICO_RP2350A) || defined(PICO_RP2350)
-    out_str("Mellivora OS v" MELLIVORA_VERSION " - PicoCalc target (RP2350)\n");
+    out_str("Pico/OS v" MELLIVORA_VERSION " - PicoCalc target (RP2350)\n");
 #else
-    out_str("Mellivora OS v" MELLIVORA_VERSION " - PicoCalc target (RP2040)\n");
+    out_str("Pico/OS v" MELLIVORA_VERSION " - PicoCalc target (RP2040)\n");
 #endif
     if (!all) return;
     out_fmt("  LCD:  ILI9488 %dx%d via SPI1\n", LCD_WIDTH, LCD_HEIGHT);
@@ -1072,7 +1072,7 @@ static void cmd_uname(const char *arg) {
 }
 
 static void cmd_version(void) {
-    out_str("Mellivora OS v" MELLIVORA_VERSION "\n");
+    out_str("Pico/OS v" MELLIVORA_VERSION "\n");
     out_str("Built: " __DATE__ " " __TIME__ "\n");
     out_str("https://github.com/" MELLIVORA_REPOSITORY "\n");
 }
@@ -1171,7 +1171,7 @@ static void cmd_sysinfo(void) {
     watchdog_update();
     runtime_metrics_t stats;
     metrics_snapshot(&stats);
-    out_str("  Mellivora OS v" MELLIVORA_VERSION " diagnostics\n");
+    out_str("  Pico/OS v" MELLIVORA_VERSION " diagnostics\n");
     out_str("  --------------------------------------\n");
 #if defined(PICO_CYW43_SUPPORTED)
     out_str("  Platform: RP2350 + CYW43 (Pico 2W)\n");
@@ -1281,6 +1281,7 @@ static void cmd_ramdisk(const char *arg) {
 static void cmd_status(const char *arg) {
     if (arg && !strcmp(arg, "off")) {
         _statusbar_enabled = false;
+        lcd_reserve_status(false);
         /* Clear the status bar row */
         lcd_set_cursor(0, 19);
         for (int i = 0; i < 40; i++)
@@ -1288,6 +1289,7 @@ static void cmd_status(const char *arg) {
         out_str("Status bar disabled\n");
     } else if (arg && !strcmp(arg, "on")) {
         _statusbar_enabled = true;
+        lcd_reserve_status(true);
         _draw_status_bar();
         out_str("Status bar enabled\n");
     } else {
@@ -3103,10 +3105,11 @@ static void _draw_status_bar(void) {
 /* ------------------------------------------------------------------ */
 static void _run_screensaver(void) {
     _screensaver_active = true;
+    lcd_reserve_status(false);
     lcd_cursor_enable(false, false);
     lcd_cls(LCD_BLACK);
 
-    const char *word = "Mellivora";
+    const char *word = "Pico/OS";
     int wx = (int)strlen(word) * LCD_CHAR_W;
     int wy = LCD_CHAR_H;
     int x = 0, y = 0;
@@ -3138,6 +3141,7 @@ static void _run_screensaver(void) {
 
     lcd_cls(LCD_BLACK);
     _screensaver_active = false;
+    lcd_reserve_status(_statusbar_enabled);
 }
 
 /* Core 1 owns periodic UI composition, audio output, and Wi-Fi polling. */
@@ -3188,7 +3192,27 @@ int main(void) {
 #endif
     stdio_init_all();
     sleep_ms(250);
-    printf("BOOT: watchdog reset=%d\n", watchdog_enable_caused_reboot());
+    {
+        int wdt_reboot = watchdog_enable_caused_reboot();
+        char wbuf[48];
+        snprintf(wbuf, sizeof wbuf, "BOOT: watchdog reset=%d", wdt_reboot);
+        puts(wbuf);
+        dmesg_log(wbuf);
+    }
+#if PICO_RP2350
+    {
+        uint32_t cr = powman_hw->chip_reset;
+        char rbuf[96];
+        snprintf(rbuf, sizeof rbuf, "BOOT: chip_reset=0x%08lx%s%s%s%s",
+                 (unsigned long)cr,
+                 (cr & POWMAN_CHIP_RESET_HAD_POR_BITS) ? " POR" : "",
+                 (cr & POWMAN_CHIP_RESET_HAD_BOR_BITS) ? " BOR" : "",
+                 (cr & POWMAN_CHIP_RESET_HAD_WATCHDOG_RESET_SWCORE_BITS) ? " WDT" : "",
+                 (cr & POWMAN_CHIP_RESET_HAD_RUN_LOW_BITS) ? " RUN" : "");
+        puts(rbuf);
+        dmesg_log(rbuf);
+    }
+#endif
 
     puts("BOOT: stdio ready");
     hal_init();
@@ -3278,8 +3302,8 @@ int main(void) {
 
 #ifdef PICO_CYW43_SUPPORTED
     /* Boot-time WiFi auto-connect + NTP sync (best-effort, fire-and-forget).
-     * Bounded by the connect/sync timeouts inside; total ~12s worst case. */
-    if (_fat_mounted) {
+     * Retries saved networks with bounded per-attempt timeouts. */
+    {
         out_str("WiFi: auto-connecting to saved network...\n");
         if (net_app_wifi_autoconnect() == 0) {
             out_str("WiFi: connected.\n");
@@ -3304,6 +3328,7 @@ int main(void) {
     (void)_core1_entry;
     /* Enable status bar on last LCD row */
     _statusbar_enabled = true;
+    lcd_reserve_status(true);
     _draw_status_bar();
     metrics_sample_battery();
 
@@ -3330,6 +3355,9 @@ int main(void) {
     for (;;) {
         watchdog_update();
         audio_service_poll();
+#ifdef PICO_CYW43_SUPPORTED
+        if (!core1_is_running()) net_poll();
+#endif
         if (!core1_is_running() && sys_time_ms() - last_battery_ms >= 60000u) {
             metrics_sample_battery();
             last_battery_ms = sys_time_ms();

@@ -23,6 +23,14 @@ endif()
 
 pico_sdk_init()
 
+# Optional CYW43 PIO SPI clock divider override (integer part; SDK default 2).
+# Raising it slows the bus, which is useful when RP2350 SPI transfers are
+# marginal on a given board (slow joins, DMA aborts wedging the watchdog).
+if (PICO_CYW43_SPI_CLOCK_DIV_INT AND TARGET cyw43_driver_picow)
+    target_compile_definitions(cyw43_driver_picow INTERFACE
+        CYW43_PIO_CLOCK_DIV_INT=${PICO_CYW43_SPI_CLOCK_DIV_INT})
+endif()
+
 option(MELLIVORA_WERROR "Treat compiler warnings as errors" ON)
 
 set(MELLIVORA_SOURCES
@@ -86,6 +94,7 @@ set(MELLIVORA_SOURCES
     src/core/workbench.c
     src/net.c
     src/netapps.c
+    src/credential_vault.c
     src/hal/hal_pico.c
     src/hal/hw_pico.c
 )
@@ -134,14 +143,25 @@ target_link_libraries(mellivora_picocalc
 )
 
 # Pico 2W WiFi support — add CYW43 and lwIP when board supports it
+option(MELLIVORA_CYW43_BACKGROUND "Use the threadsafe_background CYW43 driver" OFF)
 if (PICO_CYW43_SUPPORTED)
+    pico_add_linker_script_override_path(mellivora_picocalc ${CMAKE_CURRENT_LIST_DIR}/linker-vault FILES pico_flash_region.ld)
+    target_compile_definitions(mellivora_picocalc PRIVATE PICO_FLASH_ASSUME_CORE1_SAFE=1)
+    target_link_libraries(mellivora_picocalc hardware_flash pico_flash pico_rand)
     target_compile_definitions(mellivora_picocalc PRIVATE
         PICO_CYW43_SUPPORTED=1
     )
-    target_link_libraries(mellivora_picocalc
-        pico_cyw43_arch_lwip_poll
-        pico_mbedtls
-    )
+    if (MELLIVORA_CYW43_BACKGROUND)
+        target_link_libraries(mellivora_picocalc
+            pico_cyw43_arch_lwip_threadsafe_background
+            pico_mbedtls
+        )
+    else()
+        target_link_libraries(mellivora_picocalc
+            pico_cyw43_arch_lwip_poll
+            pico_mbedtls
+        )
+    endif()
 endif()
 
 # Enable both USB CDC and UART console
