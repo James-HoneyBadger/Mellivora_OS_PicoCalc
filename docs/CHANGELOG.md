@@ -1,24 +1,13 @@
-# BITE development (Pico/OS 3.0)
-
-- Prefer .bite native executable filenames; retain .mapp recognition and existing binary magic/ABI.
-- SDK, developer deploy tools and Hub publish BITE artifacts; legacy package index kind remains compatible.
-
 # Changelog
 
 All notable changes to **Pico/OS** are documented here.
 
-## Unreleased
+The format follows Keep a Changelog and Semantic Versioning.
 
-- Name the native command interpreter RASH (Ratel Shell); update startup banner, help and documentation without changing command semantics.
+## [3.0.0] - 2026-12-04
 
-- Pico/OS branding and PicoOS build artifacts.
-- Existing release assets, SD-card data formats and application ABI remain compatible.
-- GitHub repository rename and new firmware release are separate maintainer decisions.
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-## [3.0.0] - Unreleased
-
+- RASH (Ratel Shell) command interpreter identity.
+- BITE SDK, developer deploy tools and Hub publishing; legacy package index compatibility.
 - Pico/OS branding and Honey Badger Universe LLC boot artwork with progress milestones.
 - Native `.bite` application discovery alongside legacy `.mapp` files, using the shared executable container and versioned ABI.
 - Bounded keyboard I2C transactions and bus recovery; startup watchdog checkpoints.
@@ -26,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Paint: 16 colors, 304 × 208 canvas on RP2350, adjustable brush, eraser, contrast-aware cursor, packed drawing files and bulk SD saving.
 - Correct native keyboard arrow mapping.
 - Pico 2 W networking recovery changes and reduced diagnostic output.
-- Hardware smoke tests: Wi-Fi, native graphics (Plasma and TesseraGrid), application transfer and basic shell operation. Paint and BASIC accepted by the hardware tester; other-board qualification remains pending.
+- Hardware smoke tests: Wi-Fi, native graphics (Plasma and TesseraGrid), application transfer and basic shell operation. Paint and BASIC accepted by the hardware tester; integrated Pico 2 W release candidate approved on hardware; other-board qualification remains pending.
 - SDK patch and pinned build instructions in `picocalc/sdk-patches/README.md`.
 
 ## [2.9.1] - 2026-11-30
