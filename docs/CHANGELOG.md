@@ -14,6 +14,8 @@ The format follows Keep a Changelog and Semantic Versioning.
 - Dynamic BASIC program storage and Paint canvas allocation; graceful allocation failure instead of SDK panic.
 - Paint: 16 colors, 304 × 208 canvas on RP2350, adjustable brush, eraser, contrast-aware cursor, packed drawing files and bulk SD saving.
 - Correct native keyboard arrow mapping.
+- Encrypted onboard Wi-Fi credential vault with legacy SD migration.
+- Fix RP2040 processor guards; all three board variants compile.
 - Pico 2 W networking recovery changes and reduced diagnostic output.
 - Hardware smoke tests: Wi-Fi, native graphics (Plasma and TesseraGrid), application transfer and basic shell operation. Paint and BASIC accepted by the hardware tester; integrated Pico 2 W release candidate approved on hardware; other-board qualification remains pending.
 - SDK patch and pinned build instructions in `picocalc/sdk-patches/README.md`.

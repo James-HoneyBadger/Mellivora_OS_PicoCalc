@@ -42,13 +42,7 @@ memory-management unit, so there is no process isolation:
   network parsers treat incoming bytes as untrusted and are written to fail
   closed on malformed input.
 
-Wi-Fi credentials saved by Pico 2 W firmware are stored as readable text
-in `/WIFI.CFG` on the SD card. This firmware does not encrypt that file.
-Treat the card as sensitive if it contains saved network credentials or
-personal data.
-
-The `backup` command includes `/WIFI.CFG`; backups therefore contain the
-same sensitive data and should be stored and transferred securely. HTTPS
+Saved networks use AES-256-GCM authenticated encryption in onboard flash, with the key stored on the same device. This reduces exposure through the SD card but does not protect against full flash extraction or untrusted native code. Legacy /WIFI.CFG is migrated when possible; old cards, deleted sectors and backups may still contain readable passwords. The SD backup command includes any remaining legacy file, not the onboard vault. Protect backups and personal data. HTTPS
 requests require a user-provided CA certificate at `/CA.CRT`, a valid device
 clock, and certificate/hostname verification. The firmware does not provide
 a certificate-validation bypass.

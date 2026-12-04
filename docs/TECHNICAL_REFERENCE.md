@@ -110,12 +110,10 @@ Important paths include:
 - `BOOKMARKS.CFG` — saved bookmarks with CWD context
 - `JOURNAL.TXT` — dated journal entries
 - `HABITS.CFG` — habit tracking with streak data
-- `WIFI.CFG` — saved Pico 2 W network credentials
+- `WIFI.CFG` — legacy Pico 2 W credential migration file
 - `HISCORE.TXT` — snake game high score
 
-Text-based formats make user data accessible from another computer. Wi-Fi
-passwords in `WIFI.CFG` are stored as readable text, not encrypted. Back up
-important files and protect the card.
+Text-based formats make user data accessible from another computer. Saved networks use AES-256-GCM authenticated encryption in onboard flash, with the key stored on the same device. This reduces exposure through the SD card but does not protect against full flash extraction or untrusted native code. Legacy /WIFI.CFG is migrated when possible; old cards, deleted sectors and backups may still contain readable passwords. Back up important files and protect the card.
 
 ## 7. Built-in Command Families
 
@@ -231,7 +229,7 @@ Architecture:
   software clock are required; there is no implicit trust-all mode.
 - `netapps.c` provides user-facing commands that call into `net.c`
 - Network code is conditionally compiled using `#ifdef PICO_CYW43_SUPPORTED`
-- saved Wi-Fi credentials are persisted in `/WIFI.CFG` and are readable text
+- saved Wi-Fi credentials are persisted in an AES-256-GCM onboard flash vault; legacy files may remain sensitive
 
 Capabilities:
 

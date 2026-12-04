@@ -16,9 +16,9 @@ Clockwork PicoCalc. It runs on the Raspberry Pi Pico (RP2040), Pico 2
 
 <p align="center"><em>HB Galaga on real PicoCalc hardware — an original workbench photograph.</em></p>
 
-**Hardware review:** Pico 2 physical validation completed November 29, 2026. See [hardware validation and known limitations](docs/HARDWARE-VALIDATION.md). Other board variants are build-tested only for this baseline.
+**Hardware qualification:** Pico 2 W 3.0.0 approved on physical hardware December 4, 2026. Pico and Pico 2 3.0.0 compile successfully but require separate physical testing. See [release qualification](docs/qualification/3.0.0-QUALIFICATION.md).
 
-**Stable download:** [v2.9.1](https://github.com/James-HoneyBadger/PicoOS/releases/tag/v2.9.1). See the [changelog](docs/CHANGELOG.md) for release details.
+**Current release:** [v3.0.0](https://github.com/James-HoneyBadger/PicoOS/releases/tag/v3.0.0). See the [changelog](docs/CHANGELOG.md) for release details.
 
 RASH (Ratel Shell), FAT-backed microSD storage, productivity apps, text and file
 utilities, three programming environments, creative tools, games, a hardware
@@ -26,7 +26,7 @@ workbench, and a verified package manager — in a single UF2 image.
 
 RASH is an independent UNIX-inspired command interpreter, not a UNIX or POSIX shell.
 
-**3.0.0 candidate:** physical Pico 2 W smoke tests, Paint and BASIC accepted. Other boards not hardware-qualified for this release. See [SDK preparation](picocalc/sdk-patches/README.md).
+**Build notes:** [Pinned SDK and patch preparation](picocalc/sdk-patches/README.md).
 
 ## Feature highlights
 
@@ -37,15 +37,14 @@ RASH is an independent UNIX-inspired command interpreter, not a UNIX or POSIX sh
 | **RASH shell** | History, aliases, variables, tab completion, chaining, redirection, pipelines, wildcards, scripts, built-in help |
 | **Storage** | FAT16/FAT32 with VFAT long names, browsing, editing, hex inspection, recursive operations, RAM disk, verified backups |
 | **Languages** | BASIC, Tiny C subset, and Forth, each runnable from the shell, a script file, or the launcher |
-| **Apps** | Notes, todo, planner, journal, habits, bookmarks, paint, sprite editor, games, dashboard, launcher |
-| **BITE (Badger Instruction Transfer Executable)** | Relocatable `.bite` binaries loaded from the SD card into a RAM arena with a versioned C ABI — no reflash |
+| **Apps** | Notes, todo, planner, journal, habits, bookmarks, 16-color Paint, sprite editor, games, dashboard, launcher |
+| **BITE (Badger Instruction Transfer Executable)** | Relocatable `.bite` and legacy `.mapp` binaries loaded from the SD card into a RAM arena with a versioned C ABI — no reflash |
 | **Networking** | Wi-Fi, DNS, NTP, HTTP, certificate-verified HTTPS, IRC, and telnet (Pico 2 W) |
 | **Packages** | `mpkg` installs `.bite` modules, themes, and scripts after checking a SHA-256 digest (Pico 2 W) |
 | **Workbench** | Full-screen VT100 terminal, `i2cdetect`, GPIO/PWM control, and XMODEM/YMODEM file transfer |
 | **Diagnostics** | Live `sysinfo` view of estimated core load, heap fragmentation, SD throughput, and battery state |
 
-Wi-Fi features exist only in the Pico 2 W firmware. Saved Wi-Fi credentials
-are readable text on the card; protect it accordingly.
+Wi-Fi features exist only in the Pico 2 W firmware. Saved networks use AES-256-GCM authenticated encryption in onboard flash, with the key stored on the same device. This reduces exposure through the SD card but does not protect against full flash extraction or untrusted native code. Legacy /WIFI.CFG is migrated when possible; old cards, deleted sectors and backups may still contain readable passwords.
 
 ## Running on Real Hardware
 
@@ -71,9 +70,9 @@ Or do it by hand:
 
 | Board | Firmware image |
 | --- | --- |
-| Pico (RP2040) | [v2.9.1 pico UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico.uf2) |
-| Pico 2 (RP2350) | [v2.9.1 pico2 UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico2.uf2) |
-| Pico 2 W (RP2350 + Wi-Fi) | [v2.9.1 pico2w UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico2w.uf2) |
+| Pico (RP2040) | [v3.0.0 Pico UF2 — build-tested](https://github.com/James-HoneyBadger/PicoOS/releases/download/v3.0.0/PicoOS_v3.0.0_pico.uf2) |
+| Pico 2 (RP2350) | [v3.0.0 Pico 2 UF2 — build-tested](https://github.com/James-HoneyBadger/PicoOS/releases/download/v3.0.0/PicoOS_v3.0.0_pico2.uf2) |
+| Pico 2 W (RP2350 + Wi-Fi) | [v3.0.0 Pico 2 W UF2 — hardware-approved](https://github.com/James-HoneyBadger/PicoOS/releases/download/v3.0.0/PicoOS_v3.0.0_pico2w.uf2) |
 
 1. Disconnect the PicoCalc from USB.
 2. Hold **BOOTSEL** while reconnecting the USB cable.
@@ -86,7 +85,7 @@ together with `SHA256SUMS`. The release also includes the optional SD card start
 
 ### 2. Prepare the SD card
 
-Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/sd_starter_pack.zip) (optional; a blank FAT card works), then copy its contents to
+Download [sd_starter_pack.zip](https://github.com/James-HoneyBadger/PicoOS/releases/download/v3.0.0/sd_starter_pack.zip) (optional; a blank FAT card works), then copy its contents to
 the root of a FAT16- or FAT32-formatted card. It provides:
 
 ```text
@@ -214,8 +213,7 @@ make starter-pack   # build/sd_starter_pack.zip
 make flasher-check  # validate docs/flasher/index.html
 ```
 
-The first build fetches the pinned Pico SDK and required submodules unless
-`PICO_SDK_PATH` points at an existing SDK checkout. Prerequisites, outputs,
+The first build fetches the pinned Pico SDK and submodules and applies the required patch. If using an external SDK, prepare it as described in [SDK preparation](picocalc/sdk-patches/README.md). Prerequisites, outputs,
 tests, and troubleshooting are covered in [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Documentation
@@ -262,8 +260,8 @@ See [LICENSE](LICENSE).
 
 ## Licensing transition
 
-Future first-party development is licensed under GNU GPL version 3 only (GPL-3.0-only), subject to applicable copyright and third-party rights. See [LICENSE](LICENSE). Previously granted MIT permissions remain valid; see [LICENSE-MIT-LEGACY](LICENSE-MIT-LEGACY). Existing third-party notices and licenses remain in effect. Historical releases retain their original licensing. The dependency and contribution audit for the next GPL release is pending.
+Future first-party development is licensed under GNU GPL version 3 only (GPL-3.0-only), subject to applicable copyright and third-party rights. See [LICENSE](LICENSE). Previously granted MIT permissions remain valid; see [LICENSE-MIT-LEGACY](LICENSE-MIT-LEGACY). Existing third-party notices and licenses remain in effect. Historical releases retain their original licensing. A comprehensive dependency and contribution licensing audit remains pending; third-party components retain their applicable licenses.
 
-## HB Link and Honey Badger Arcade (development preview)
+## HB Link and Honey Badger Arcade
 
-Live USB serial connectivity, byte-verified YMODEM transfers, optional preservation bundles, and new graphical HB Tetris and HB Galaga applications are being developed on this branch. See [HB Link: architecture, hardware proof and usage](docs/HB-LINK.md). The stable firmware remains independent of all host utilities.
+Live USB serial connectivity, byte-verified YMODEM transfers, optional preservation bundles, and new graphical HB Tetris and HB Galaga applications are available in the source tree; see the linked guide for validation scope. See [HB Link: architecture, hardware proof and usage](docs/HB-LINK.md). The stable firmware remains independent of all host utilities.

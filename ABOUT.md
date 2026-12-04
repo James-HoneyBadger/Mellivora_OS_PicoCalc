@@ -1,38 +1,19 @@
 # About Pico/OS
 
-Pico/OS is a compact shell-based operating environment for the Clockwork PicoCalc using Raspberry Pi Pico, Pico 2, and Pico 2W boards. It turns the device into a tiny portable workstation with a filesystem, editor, planner, journal, notes, simple programming tools, and lightweight games.
+**Honey Badger Universe LLC**
 
-## Short GitHub About Text
+Pico/OS is an independent, open-source handheld operating environment for Clockwork PicoCalc, designed for programming, personal organization, creative work and hardware experimentation.
 
-Pico/OS is a handheld Pico, Pico 2, and Pico 2W shell environment with SD-backed apps, editors, built-in BASIC and Tiny C, WiFi networking (Pico 2W), and a practical productivity workflow.
+## Features
 
-## Suggested GitHub Topics
+- RASH (Ratel Shell), FAT16/FAT32 microSD storage, text editing and file utilities.
+- BASIC, Tiny C and Forth; native BITE applications with legacy MAPP compatibility.
+- Planner, notes, journal, tasks, bookmarks, 16-color Paint, games and launcher.
+- USB serial, hardware tools and HB Link.
+- Pico 2 W Wi-Fi, DNS, NTP, HTTPS, package management and encrypted onboard credential storage.
 
-- picocalc
-- rp2040
-- rp2350
-- pico2
-- pico2w
-- pico-sdk
-- embedded
-- firmware
-- shell
-- operating-system
-- retro-computing
-- basic
-- handheld
+## Hardware
 
-## Key Features
+Version 3.0.0 supports Pico (RP2040), Pico 2 and Pico 2 W (RP2350). Pico 2 W is physically approved; the other two editions are build-tested only.
 
-- text shell with history, aliases, manual pages, and more-style paging
-- FAT-backed SD storage and file tools
-- persistent productivity apps such as todo, planner, journal, habits, and bookmarks
-- creative tools including paint and sprite editing
-- interactive BASIC, Tiny C, and calculator support
-- real-hardware LCD and SD improvements for a smoother handheld workflow
-- WiFi networking with HTTP, IRC, telnet, NTP, and DNS (Pico 2W only)
-- launcher, dashboard, terminal mode, and mini games
-
-## Intended Audience
-
-This project is for people who enjoy embedded systems, tiny operating environments, retro-inspired handheld workflows, and practical text-first tooling.
+See [README](README.md), [user guide](docs/USER_GUIDE.md), [qualification](docs/qualification/3.0.0-QUALIFICATION.md) and [security policy](SECURITY.md).

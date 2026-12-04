@@ -166,7 +166,7 @@ Use this page for command syntax at a glance. The
 | Command | Description |
 | --- | --- |
 | `wifi scan` | Scan for WiFi networks |
-| `wifi connect SSID` | Connect to a WiFi network |
+| `wifi connect` | Connect to a WiFi network |
 | `wifi status` | Show WiFi connection status |
 | `wifi disconnect` | Disconnect from WiFi |
 | `ping HOST` | ICMP echo to a host |

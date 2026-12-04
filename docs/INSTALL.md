@@ -35,7 +35,7 @@ initial fetch. To use a separately managed SDK instead, set
 export PICO_SDK_PATH=/absolute/path/to/pico-sdk
 ```
 
-The project does not version-check an externally supplied SDK. See
+The managed SDK receives the required project patch automatically. For an externally supplied SDK, follow [SDK preparation](../picocalc/sdk-patches/README.md) before building. The project does not version-check an externally supplied SDK. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for the pinned revision and development
 workflow.
 
@@ -96,8 +96,7 @@ ls
 
 If mount reports an error, see [HARDWARE.md](HARDWARE.md) for the SD
 interface and [USER_GUIDE.md](USER_GUIDE.md) for storage commands. Wi-Fi
-credentials saved by the Pico 2 W firmware are stored in `/WIFI.CFG` on
-the card as readable text; do not use a card you cannot physically protect.
+credentials are stored in the onboard vault in 3.0.0. Saved networks use AES-256-GCM authenticated encryption in onboard flash, with the key stored on the same device. This reduces exposure through the SD card but does not protect against full flash extraction or untrusted native code. Legacy /WIFI.CFG is migrated when possible; old cards, deleted sectors and backups may still contain readable passwords.
 
 ## First-boot verification
 

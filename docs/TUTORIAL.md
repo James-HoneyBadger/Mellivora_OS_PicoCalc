@@ -252,7 +252,7 @@ If you are running the Pico 2W firmware, you can connect to a WiFi network:
 
 ```text
 wifi scan
-wifi connect MyNetwork
+wifi connect
 ```
 
 Enter your password when prompted. Once connected, try:

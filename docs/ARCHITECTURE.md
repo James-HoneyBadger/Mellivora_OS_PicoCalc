@@ -215,7 +215,7 @@ Persistent shell and app state is stored on the SD card when it is mounted:
 | `/ENV.CFG`       | Shell variables                             |
 | `/CLOCK.CFG`     | Persisted software clock timestamp          |
 | `/SETTINGS.CFG`  | App settings and theme                      |
-| `/WIFI.CFG`      | Saved Wi-Fi network credentials (plain text; Pico 2 W) |
+| `/WIFI.CFG`      | Legacy migration file; plaintext if present |
 | `/PLANNER.TXT`   | Planner entries                             |
 | `/NOTES.TXT`     | Notes app                                   |
 | `/TODO.TXT`      | Todo app                                    |
@@ -231,9 +231,7 @@ Persistent shell and app state is stored on the SD card when it is mounted:
 | `/RECENTS.TXT`   | Recently launched apps, newest first        |
 
 The shell can run without an SD card, but persistence and storage-backed
-apps are unavailable until a card is mounted. Wi-Fi passwords in
-`/WIFI.CFG` are not encrypted; backups preserve that file and should be
-protected accordingly. Backup snapshots use a `FORMAT.TXT` version marker
+apps are unavailable until a card is mounted. Saved networks use AES-256-GCM authenticated encryption in onboard flash, with the key stored on the same device. This reduces exposure through the SD card but does not protect against full flash extraction or untrusted native code. Legacy /WIFI.CFG is migrated when possible; old cards, deleted sectors and backups may still contain readable passwords. Backups preserve any remaining legacy file. Backup snapshots use a `FORMAT.TXT` version marker
 and restore only missing files.
 
 ## Loadable apps (`.bite`)

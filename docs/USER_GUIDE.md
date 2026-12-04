@@ -77,8 +77,7 @@ By default, backups are stored in `/BACKUP` as a directory snapshot. Choose
 another directory to create a separate backup. A format marker identifies
 the backup version. Restore adds only files missing from the root and never
 replaces existing files. Copy the backup directory to another device for
-protection against SD-card failure. `/WIFI.CFG` is included and contains
-readable Wi-Fi credentials, so protect the backup.
+protection against SD-card failure. Any legacy `/WIFI.CFG` is included and may contain readable credentials. The onboard vault is not included.
 
 Common file commands:
 
@@ -467,17 +466,16 @@ vars
 ## 12. Network Commands (Pico 2W Only)
 
 If you are running the Pico 2W firmware build, the following WiFi and network commands are available.
-Saved network credentials are written to `/WIFI.CFG` on the SD card as
-readable text. Protect the card if it contains passwords.
+Saved networks use AES-256-GCM authenticated encryption in onboard flash, with the key stored on the same device. This reduces exposure through the SD card but does not protect against full flash extraction or untrusted native code. Legacy /WIFI.CFG is migrated when possible; old cards, deleted sectors and backups may still contain readable passwords.
 
 ### Connect to WiFi
 
 ```text
 wifi scan
-wifi connect MyNetwork
+wifi connect
 ```
 
-You will be prompted for the password. Once connected, the device has a full TCP/IP stack.
+You will be prompted for the SSID and password. Use `wifi once` for an unsaved connection, `wifi saved` to list remembered networks, and `wifi vault-reset` to erase the vault after confirmation. Once connected, the device has a full TCP/IP stack.
 
 ### Check connection status
 

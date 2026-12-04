@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - 'v*.*.*'
+      # 3.0.0 is packaged manually to preserve the exact hardware-approved UF2.
+      - '!v3.0.0'
 
 jobs:
   release:

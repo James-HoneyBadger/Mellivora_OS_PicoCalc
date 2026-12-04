@@ -149,7 +149,7 @@ For the user-friendly tour, see [USER_GUIDE.md](USER_GUIDE.md).
 
 | Command                          | Description                                  |
 |----------------------------------|----------------------------------------------|
-| `wifi scan` / `wifi connect SSID PASS` | Manage WiFi                            |
+| `wifi scan` / `wifi connect` | Manage WiFi                            |
 | `wifi status` / `wifi forget`    | Connection state / saved-network management  |
 | `ifconfig`                       | Show IP / netmask / gateway / DNS            |
 | `ping HOST`                      | ICMP ping                                    |

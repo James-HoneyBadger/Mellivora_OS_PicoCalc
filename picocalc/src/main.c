@@ -29,7 +29,7 @@
 #include "hardware/watchdog.h"
 #include "hardware/structs/watchdog.h"
 #include "hardware/uart.h"
-#if PICO_RP2350
+#if defined(PICO_RP2350) && PICO_RP2350
 #include "hardware/structs/powman.h"
 #endif
 #include "mapp.h"
@@ -3200,7 +3200,7 @@ int main(void) {
         puts(wbuf);
         dmesg_log(wbuf);
     }
-#if PICO_RP2350
+#if defined(PICO_RP2350) && PICO_RP2350
     {
         uint32_t cr = powman_hw->chip_reset;
         char rbuf[96];

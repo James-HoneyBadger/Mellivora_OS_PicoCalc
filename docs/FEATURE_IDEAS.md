@@ -9,7 +9,7 @@ reliability, and the maintenance cost of supporting three board variants.
 
 | Feature | How to use | Limitations and safeguards |
 | --- | --- | --- |
-| User-data backup/restore | `backup create`, `backup list`, `backup restore` | Directory snapshots are version-marked; restore only adds missing files. Backups include plaintext Wi-Fi credentials. |
+| User-data backup/restore | `backup create`, `backup list`, `backup restore` | Directory snapshots are version-marked; restore only adds missing files. Backups may include a legacy plaintext Wi-Fi migration file, if present; the onboard vault is excluded. |
 | Storage diagnostics | `sdcheck`, `sdinfo` | Checks are read-only; `sdcheck` validates card initialization and sector 0, not every file or physical connection. |
 | Planner data transfer | `planner export [FILE]`, `planner import FILE` | Stable `YYYY-MM-DD|TEXT` format. Imports validate, merge, skip duplicates, and never replace the planner file with unvalidated input. |
 | Planner reminders | Automatic startup notice and `planner remind` | Requires a valid clock; date-only entries are shown once at startup, not scheduled by time of day. |

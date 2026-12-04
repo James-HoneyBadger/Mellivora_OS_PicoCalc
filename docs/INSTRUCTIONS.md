@@ -11,11 +11,11 @@ PicoCalc:
 
 | Board | Firmware target | Stable release image |
 | --- | --- | --- |
-| Raspberry Pi Pico (RP2040) | `picocalc` | [v2.9.1 UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico.uf2) |
-| Raspberry Pi Pico 2 (RP2350) | `pico2` | [v2.9.1 UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico2.uf2) |
-| Raspberry Pi Pico 2 W (RP2350, Wi-Fi) | `pico2w` | [v2.9.1 UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v2.9.1/mellivora_v2.9.1_pico2w.uf2) |
+| Raspberry Pi Pico (RP2040) | `picocalc` | [v3.0.0 UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v3.0.0/PicoOS_v3.0.0_pico.uf2) |
+| Raspberry Pi Pico 2 (RP2350) | `pico2` | [v3.0.0 UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v3.0.0/PicoOS_v3.0.0_pico2.uf2) |
+| Raspberry Pi Pico 2 W (RP2350, Wi-Fi) | `pico2w` | [v3.0.0 UF2](https://github.com/James-HoneyBadger/PicoOS/releases/download/v3.0.0/PicoOS_v3.0.0_pico2w.uf2) |
 
-Verify the linked release images against its SHA256SUMS before flashing.
+Pico 2 W is hardware-approved for 3.0.0; Pico and Pico 2 are build-tested only. Verify each image against SHA256SUMS before flashing.
 
 ## 2. Flash the firmware
 
