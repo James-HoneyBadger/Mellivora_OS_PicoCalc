@@ -1,5 +1,7 @@
 # Contributing to PicoOS
 
+James-HoneyBadger (James Temple) is the sole human developer and maintainer. Attribute contributions accurately; acknowledge AI assistance where applicable and preserve legitimate credits and license notices.
+
 This independently maintained project welcomes small, verifiable improvements. No support or review timetable is promised.
 
 - Start with the README and technical documentation. Fork and branch from the default branch.
