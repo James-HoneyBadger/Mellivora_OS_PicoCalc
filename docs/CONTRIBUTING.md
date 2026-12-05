@@ -1,7 +1,5 @@
 # Contributing to Pico/OS
 
-The sole human developer and maintainer is James-HoneyBadger (James Temple). See the [repository contribution policy](../CONTRIBUTING.md) for attribution guidance.
-
 Thank you for your interest! This document explains how to set up a build
 environment, the project's coding conventions, and what to include in a pull
 request.

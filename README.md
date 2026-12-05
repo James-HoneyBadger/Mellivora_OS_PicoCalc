@@ -4,8 +4,6 @@
 
 *Honey Badger Universe LLC*
 
-Sole human developer and maintainer: [James-HoneyBadger](https://github.com/James-HoneyBadger) (James Temple). Development is AI-assisted. Existing third-party credits and license notices remain in effect.
-
 **An independent Honey Badger operating environment for the Clockwork PicoCalc.**
 
 Pico/OS is a compact, keyboard-driven firmware environment for the
